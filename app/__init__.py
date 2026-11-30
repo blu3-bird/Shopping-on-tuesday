@@ -35,9 +35,14 @@ def create_app(config_name='default'):
 
     @login_manager.user_loader
     def load_user(user_id):
-        """To get Admin object"""
-        from app.models import Admin
-        return Admin.query.get(int(user_id))
+        """Load user by prefixed ID (admin_<id> or customer_<id>)."""
+        from app.models import Admin, Customer
+
+        if user_id.startswith('admin_'):
+            return Admin.query.get(int(user_id.split('_')[1]))
+        elif user_id.startswith('customer_'):
+            return Customer.query.get(int(user_id.split('_')[1]))
+        return None
 
     
     from app.main import main

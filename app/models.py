@@ -223,6 +223,10 @@ class Admin(db.Model,UserMixin):
         """
         return check_password_hash(self.password_hash,password)
     
+    def get_id(self):
+        """Return a prefixed ID for Flask-Login to avoid ID collisions."""
+        return f'admin_{self.id}'
+
     def __repr__(self):
         """
         Return a string representation of the admin user.
@@ -286,6 +290,10 @@ class Customer(db.Model, UserMixin):
             bool: True if the password is correct, False otherwise.
         """
         return check_password_hash(self.password_hash, password)
+
+    def get_id(self):
+        """Return a prefixed ID for Flask-Login to avoid ID collisions."""
+        return f'customer_{self.id}'
 
     def __repr__(self):
         """
