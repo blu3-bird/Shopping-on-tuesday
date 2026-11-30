@@ -22,14 +22,48 @@ from app.models import db, Product, Cart, CartItem, Order, OrderItem
 import uuid
 
 
+from flask import render_template, redirect, url_for, flash, request, session
+from flask_login import current_user, login_required
+from app.customer import customer
+from app.models import db, Product, Cart, CartItem, Order, OrderItem, Customer
+import uuid
+
+
+def _get_customer_id():
+    """Extract numeric customer ID from current_user.id (prefixed as 'customer_<id>')."""
+    if current_user.is_authenticated:
+        uid = current_user.id
+        if isinstance(uid, str) and uid.startswith('customer_'):
+            return int(uid.split('_')[1])
+        return int(uid)
+    return None
+
+
 def _get_or_create_cart():
     """Get or create a cart for the current user/session."""
-    if current_user.is_authenticated:
-        cart = Cart.query.filter_by(user_id=current_user.id).first()
+    customer_id = _get_customer_id()
+    if customer_id:
+        cart = Cart.query.filter_by(customer_id=customer_id).first()
         if not cart:
-            cart = Cart(user_id=current_user.id)
+            cart = Cart(customer_id=customer_id)
             db.session.add(cart)
             db.session.commit()
+        # Merge guest cart into customer cart if session cart exists
+        guest_sid = session.get('cart_session_id')
+        if guest_sid:
+            guest_cart = Cart.query.filter_by(session_id=guest_sid, customer_id=None).first()
+            if guest_cart:
+                for item in guest_cart.items.all():
+                    existing = CartItem.query.filter_by(
+                        cart_id=cart.id, product_id=item.product_id
+                    ).first()
+                    if existing:
+                        existing.quantity += item.quantity
+                    else:
+                        item.cart_id = cart.id
+                db.session.delete(guest_cart)
+                db.session.commit()
+                session.pop('cart_session_id', None)
     else:
         sid = session.get('cart_session_id')
         cart = None
@@ -135,7 +169,7 @@ def checkout():
         # Create order
         order = Order(
             order_number=Order.generate_order_number(),
-            user_id=current_user.id if current_user.is_authenticated else None,
+            customer_id=_get_customer_id(),
             customer_name=customer_name,
             customer_email=customer_email,
             customer_phone=customer_phone,
@@ -172,7 +206,7 @@ def order_detail(order_id):
     """Order confirmation page."""
     order = Order.query.get_or_404(order_id)
     # Ensure user can only view their own orders
-    if current_user.is_authenticated and order.user_id != current_user.id:
+    if current_user.is_authenticated and order.customer_id != _get_customer_id():
         flash('Unauthorized', 'error')
         return redirect(url_for('main.index'))
     items = order.items.all()
@@ -183,7 +217,7 @@ def order_detail(order_id):
 @login_required
 def orders():
     """Customer order history."""
-    orders_list = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()
+    orders_list = Order.query.filter_by(customer_id=_get_customer_id()).order_by(Order.created_at.desc()).all()
     return render_template('customer/orders.html', orders=orders_list)
 
 
