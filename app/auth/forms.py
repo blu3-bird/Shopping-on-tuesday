@@ -78,3 +78,74 @@ class AdminCreateClass(FlaskForm):
     )
 
     submit = SubmitField('Create Account')
+
+
+class CustomerRegisterForm(FlaskForm):
+    """
+    Form used for customer registration.
+
+    Fields:
+        username (StringField): Customer username. Required; 3–50 characters.
+        email (EmailField): Customer email. Required; valid email format.
+        password (PasswordField): Customer password. Required; 6–50 characters.
+        confirm_password (PasswordField): Password confirmation. Must match password.
+        submit (SubmitField): Button to submit the registration form.
+    """
+
+    username = StringField('Username', validators=[
+        DataRequired(message='Username is required!'),
+        Length(min=3, max=50, message='Username must be between 3 and 50 characters.')
+    ],
+    render_kw={'placeholder': 'yourname'}
+    )
+
+    email = EmailField('Email Address', validators=[
+        DataRequired(message='Email is required!'),
+        Length(max=120, message='Email must be less than 120 characters.')
+    ],
+    render_kw={'placeholder': 'you@example.com'}
+    )
+
+    password = PasswordField('Password', validators=[
+        DataRequired(message='Password is required!'),
+        Length(min=6, max=50, message='Password must be between 6 and 50 characters.')
+    ],
+    render_kw={'placeholder': 'Enter your password'}
+    )
+
+    confirm_password = PasswordField('Confirm Password', validators=[
+        DataRequired(message='Please confirm your password!'),
+        EqualTo('password', message='Passwords do not match.')
+    ],
+    render_kw={'placeholder': 'Confirm your password'}
+    )
+
+    submit = SubmitField('Create Account')
+
+
+class CustomerLoginForm(FlaskForm):
+    """
+    Form used for customer login.
+
+    Fields:
+        username (StringField): Customer username or email. Required.
+        password (PasswordField): Customer password. Required.
+        remember_me (BooleanField): Optional flag to remember the session.
+        submit (SubmitField): Button to submit the login form.
+    """
+
+    username = StringField('Username or Email', validators=[
+        DataRequired(message='Username or email is required!')
+    ],
+    render_kw={'placeholder': 'yourname or you@example.com'}
+    )
+
+    password = PasswordField('Password', validators=[
+        DataRequired(message='Password is required!')
+    ],
+    render_kw={'placeholder': 'Enter your password'}
+    )
+
+    remember_me = BooleanField('Remember Me')
+
+    submit = SubmitField('Log In')
