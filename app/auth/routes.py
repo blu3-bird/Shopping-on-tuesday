@@ -1,22 +1,23 @@
 """
-Authentication routes for admin users.
+Authentication routes for admin and customer users.
 
 This module defines the routes responsible for handling admin login and logout
-functionality. It includes logic for validating credentials, managing user
-sessions, redirecting authenticated users, and ensuring secure access through
-Flask-Login.
+functionality, as well as customer registration, login, and logout.
 
 Routes:
     - /login: Display and process the admin login form.
     - /logout: Log out the currently authenticated admin user.
+    - /customer/register: Customer registration (GET/POST).
+    - /customer/login: Customer login (GET/POST).
+    - /customer/logout: Customer logout.
 """
 
 # app/admin/routes.py
 from flask import redirect, request, render_template, url_for, flash
 from flask_login import current_user, login_user, logout_user, login_required
-from app.auth.forms import adminForm
+from app.auth.forms import adminForm, CustomerRegisterForm, CustomerLoginForm
 from app.constants import ROUTE_ADMIN_DASHBOARD
-from app.models import Admin
+from app.models import Admin, Customer
 from app.auth import auth
 from app import db
 
@@ -79,41 +80,125 @@ def logout():
     return redirect(url_for('main.index'))
 
 
-@auth.route('/arson',methods=['GET','POST'])
-def create_admin():
-    """Create new admin account"""
+@auth.route('/customer/register', methods=['GET', 'POST'])
+def customer_register():
+    """
+    Handle customer registration.
 
-    from app.auth.forms import AdminCreateClass
+    Displays the registration form (GET) and processes account creation (POST).
+    Validates username, email, and password. Creates a new Customer account
+    on success and logs the user in automatically.
 
-    form = AdminCreateClass()
+    Returns:
+        Response: Rendered registration page on GET or failed submission.
+        Response: Redirect to homepage on successful registration.
+    """
+
+    # check if user is already logged in
+    if current_user.is_authenticated:
+        return redirect(url_for('main.index'))
+
+    form = CustomerRegisterForm()
 
     if form.validate_on_submit():
 
-        existing_user = Admin.query.filter_by(
-            username = form.username.data
+        existing_user = Customer.query.filter_by(
+            username=form.username.data
         ).first()
 
         if existing_user:
-            flash('Username Already Taken','Error')
-            return render_template('auth/create_admin.html',form=form)
-        
-        existing_email = Admin.query.filter_by(
-            email = form.email.data
+            flash('Username Already Taken', 'error')
+            return render_template('auth/customer_register.html', form=form)
+
+        existing_email = Customer.query.filter_by(
+            email=form.email.data
         ).first()
 
         if existing_email:
-            flash('Email Address already Registered','error')
+            flash('Email Address Already Registered', 'error')
+            return render_template('auth/customer_register.html', form=form)
 
-            return render_template('auth/create_admin.html',form=form)
-        
-        new_admin = Admin(username= form.username.data,email=form.email.data)
+        new_customer = Customer(
+            username=form.username.data,
+            email=form.email.data
+        )
 
-        new_admin.set_password(form.password.data)
+        new_customer.set_password(form.password.data)
 
-        db.session.add(new_admin)
+        db.session.add(new_customer)
         db.session.commit()
 
-        flash(f'User Account "{new_admin.username}" Created Successfully','success')
+        flash(f'Account "{new_customer.username}" Created Successfully!', 'success')
 
-        return redirect(url_for('auth.login'))
-    return render_template('auth/create_admin.html',form=form)
+        login_user(new_customer)
+        flash(f'Welcome {new_customer.username}! You are now logged in.', 'success')
+
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/customer_register.html', form=form)
+
+
+@auth.route('/customer/login', methods=['GET', 'POST'])
+def customer_login():
+    """
+    Handle customer login.
+
+    Displays the login form (GET) and processes authentication (POST).
+    Validates username/email and password against the Customer model.
+    Logs the user in on success and redirects to homepage.
+
+    Returns:
+        Response: Rendered login page on GET or failed submission.
+        Response: Redirect to homepage on successful login.
+    """
+
+    # check if user is already logged in
+    if current_user.is_authenticated:
+        return redirect(url_for('main.index'))
+
+    form = CustomerLoginForm()
+
+    if form.validate_on_submit():
+
+        # Try to find customer by username or email
+        customer = Customer.query.filter_by(
+            username=form.username.data
+        ).first()
+
+        if not customer:
+            customer = Customer.query.filter_by(
+                email=form.username.data
+            ).first()
+
+        if customer is None or not customer.check_password(form.password.data):
+            flash('Invalid Username/Email or Password', 'error')
+            return redirect(url_for('auth.customer_login'))
+
+        login_user(customer, remember=form.remember_me.data)
+        flash(f'Welcome Back {customer.username}!', 'success')
+
+        next_page = request.args.get('next')
+
+        if next_page:
+            return redirect(next_page)
+
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/customer_login.html', form=form)
+
+
+@auth.route('/customer/logout')
+@login_required
+def customer_logout():
+    """
+    Log out the current customer user.
+
+    Logs the user out of the session, flashes a confirmation message,
+    and redirects them back to the main website index page.
+
+    Returns:
+        Response: Redirect to the main index page after logout.
+    """
+    flash('You have been successfully logged out!', 'success')
+    logout_user()
+    return redirect(url_for('main.index'))
