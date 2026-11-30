@@ -233,6 +233,70 @@ class Admin(db.Model,UserMixin):
         return f'<Admin {self.username}>'
 
 
+class Customer(db.Model, UserMixin):
+    """
+    Represents a customer user with authentication capabilities.
+
+    Stores login and identity information for customer accounts,
+    including username, email, and hashed password. Provides helper methods
+    for setting and verifying passwords.
+
+    Attributes:
+        id (int): Primary key identifier for the customer user.
+        username (str): Unique username for login. Cannot be null.
+        email (str): Unique customer email address. Cannot be null.
+        password_hash (str): Hashed representation of the customer's password.
+        created_at (datetime): Timestamp when the customer account was created.
+
+    Methods:
+        set_password(password): Generates and stores the hashed password.
+        check_password(password): Validates a password against the stored hash.
+
+    Returns:
+        Customer: An instance representing a customer user record.
+    """
+    __tablename__ = 'customer'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    username = db.Column(db.String, unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+
+    password_hash = db.Column(db.String(200))
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def set_password(self, password):
+        """
+        Hash and store the provided password.
+
+        Args:
+            password (str): Plain text password to be hashed.
+        """
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        """
+        Verify the provided password against the stored hash.
+
+        Args:
+            password (str): Plain text password to validate.
+
+        Returns:
+            bool: True if the password is correct, False otherwise.
+        """
+        return check_password_hash(self.password_hash, password)
+
+    def __repr__(self):
+        """
+        Return a string representation of the customer user.
+
+        Returns:
+            str: Human-readable representation of the Customer instance.
+        """
+        return f'<Customer {self.username}>'
+
+
 class Cart(db.Model):
     """
     Represents a shopping cart for customers.
@@ -250,7 +314,7 @@ class Cart(db.Model):
     __tablename__ = 'cart'
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('admin.id'), nullable=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=True)
     session_id = db.Column(db.String(100), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -328,7 +392,7 @@ class Order(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     order_number = db.Column(db.String(20), unique=True, nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey('admin.id'), nullable=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=True)
     customer_name = db.Column(db.String(100), nullable=False)
     customer_email = db.Column(db.String(100), nullable=False)
     customer_phone = db.Column(db.String(20), nullable=False)
