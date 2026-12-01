@@ -1,7 +1,7 @@
 # Progress Tracker
 
 ## Current phase
-Phase 3 COMPLETED — Cart + Orders built and verified. PR ready to be opened.
+Phase 4 COMPLETED — Responsive design + auth fix built and verified. Pushed to main.
 
 ## Completed
 - [x] Explored existing codebase
@@ -10,24 +10,31 @@ Phase 3 COMPLETED — Cart + Orders built and verified. PR ready to be opened.
 - [x] Recorded architecture decisions (Render, BeautifulSoup+requests, PostgreSQL, Python 3.13)
 - [x] Phase 1: Poetry migration, PostgreSQL config, bug fixes — DONE, merged to main
 - [x] Phase 2: Meesho scraping layer — DONE, PR #181 merged to main
-- [x] Phase 3: Cart + orders — DONE
-  - Cart, CartItem, Order, OrderItem models
-  - Customer routes: /cart, /cart/add, /cart/remove, /cart/update, /checkout, /order/<id>, /orders
-  - Admin routes: /admin/orders, /admin/orders/<id>, /admin/orders/<id>/status
-  - Templates: cart, checkout, order_detail, orders, admin orders, admin order_detail
-  - UI: cart link in nav, Add to Cart buttons on product pages
-  - All pages verified (200/302)
+- [x] Phase 3: Cart + orders — DONE, pushed to main
+- [x] Phase 4: Responsive design + auth fix — DONE, pushed to main
+  - New `Customer` model (username, email, password_hash) separate from `Admin`
+  - Customer register/login/logout routes (`/auth/customer/*`)
+  - Removed open `/auth/arson` admin registration (now 404) — admin via CLI/DB only
+  - Prefixed `get_id()` (`admin_<id>` / `customer_<id>`) + dual-type `user_loader`
+  - Cart/Order FKs moved from `admin` to `customer` (DB columns renamed, FKs re-pointed)
+  - Guest cart merges into customer cart on login (delete-orphan cascade bug fixed)
+  - Mobile-first `base.css` with hamburger nav, fluid type, sticky header
+  - New `auth.css` + `cart.css`; cart/checkout/order tables stack on mobile via `data-label`
+  - Global flash messages in `base.html` (removed 11 per-template copies)
+  - Added missing `errors/404.html`; fixed `admin/orders.html` title typo
+  - 22/22 verification checks pass (routes, auth, merge, checkout, order ownership)
 
 ## In progress
-- [ ] Awaiting your merge of Phase 3 PR
+- [ ] None — phase complete, awaiting direction
 
 ## Blocked
 - [ ] None
 
 ## Next up
-1. You merge Phase 3 PR (only you can do this)
-2. Phase 4: Payments
-3. Phase 5: Free deployment on Render
+1. Phase 4b: Payments (Razorpay vs Stripe — awaiting your choice)
+2. Phase 5: Free deployment on Render
 
 ## Session notes
 - 2026-11-27: Phase 3 completed. Cart + orders built and verified with Supabase PostgreSQL.
+- 2026-12-01: Phase 4 completed. Auth split into Customer/Admin, site made responsive,
+  DB FKs migrated from admin→customer, guest cart merge bug fixed. All checks pass.

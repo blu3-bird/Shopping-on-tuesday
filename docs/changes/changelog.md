@@ -30,8 +30,31 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Recreated local SQLite DB with new columns
   - Verified: all pages load (200/302), import route works
 
+## 2026-11-27
+- **Phase 3 COMPLETED:** Cart + orders
+  - `app/models.py`: Added `Cart`, `CartItem`, `Order`, `OrderItem` models
+  - `app/customer/` blueprint: `/cart`, `/cart/add`, `/cart/remove`, `/cart/update`, `/checkout`, `/order/<id>`, `/orders`, `/admin/orders*`
+  - Templates: cart, checkout, order_detail, orders, admin orders, admin order_detail
+  - UI: cart link in nav, Add to Cart buttons on product pages
+  - Fixed `session.sid` → `uuid4` bug in `_get_or_create_cart`
+  - PostgreSQL connected to Supabase; all pages verified (200/302)
+
+## 2026-12-01
+- **Phase 4 COMPLETED:** Responsive design + auth fix
+  - `app/models.py`: New `Customer` model (username, email, password_hash); `Admin.get_id()`/`Customer.get_id()` return prefixed IDs to avoid collisions
+  - `app/auth/forms.py`: Added `CustomerRegisterForm`, `CustomerLoginForm`; removed unused `AdminCreateClass`
+  - `app/auth/routes.py`: Added `/auth/customer/register|login|logout`; removed open `/auth/arson` admin registration (now 404)
+  - `app/__init__.py`: `user_loader` handles both `admin_<id>` and `customer_<id>`
+  - `app/models.py` + DB: `Cart.user_id`/`Order.user_id` → `customer_id`, FKs re-pointed from `admin` to `customer`
+  - `app/customer/routes.py`: Cart/order logic uses `Customer`; guest cart merges into customer cart on login (fixed delete-orphan cascade that was destroying merged items); removed duplicate imports
+  - `app/templates/base.html`: Auth-aware nav (Login/Register vs Logout/Orders/Admin), hamburger menu + toggle JS, global flash message block
+  - `app/static/css/base.css`: Rewritten mobile-first — hamburger nav, fluid heading sizes, sticky header, 768px/1024px breakpoints
+  - New `app/static/css/auth.css`: Customer login/register styling
+  - New `app/static/css/cart.css`: Cart/checkout/order tables stack into cards on mobile via `data-label`, status badges, form inputs
+  - Templates: new `auth/customer_login.html`, `auth/customer_register.html`; deleted dead `auth/create_admin.html`; added missing `errors/404.html`; fixed `admin/orders.html` title typo; linked `cart.css` + `data-label`s across 6 order/cart templates; removed 11 per-template flash blocks
+  - DB migration on Supabase: renamed `user_id` → `customer_id` on `cart`/`order`, re-pointed FKs to `customer`
+  - Verified: 22/22 checks pass (routes, register/login/logout, duplicate+bad-password rejection, guest cart merge, checkout, order ownership, auth guards)
+
 ## Planned (not yet done)
-- Set up PostgreSQL database (Neon/Supabase free tier) for production
-- Phase 3: Cart + orders
-- Phase 4: Payments
+- Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
