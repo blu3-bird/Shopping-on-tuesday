@@ -2,6 +2,10 @@
 
 {% block title %}🛒 Your Cart - Shopping on Tuesday{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+{% endblock %}
+
 {% block content %}
     <div class="admin-form-container">
         <div class="admin-form-header">
@@ -40,21 +44,21 @@
                     <tbody>
                         {% for item in items %}
                         <tr>
-                            <td>
+                            <td data-label="Product">
                                 <strong>{{ item.product.name }}</strong>
                                 {% if item.product.is_imported %}
                                     <br><small class="text-muted">📦 Imported from Meesho</small>
                                 {% endif %}
                             </td>
-                            <td>₹{{ item.product.selling_price }}</td>
-                            <td>
+                            <td data-label="Price">₹{{ item.product.selling_price }}</td>
+                            <td data-label="Quantity">
                                 <form method="POST" action="{{ url_for('customer.cart_update', item_id=item.id) }}" class="quantity-form">
                                     <input type="number" name="quantity" value="{{ item.quantity }}" min="1" class="qty-input">
                                     <button type="submit" class="btn btn-sm btn-outline">Update</button>
                                 </form>
                             </td>
-                            <td>₹{{ item.subtotal }}</td>
-                            <td>
+                            <td data-label="Subtotal">₹{{ item.subtotal }}</td>
+                            <td data-label="Action">
                                 <form method="POST" action="{{ url_for('customer.cart_remove', item_id=item.id) }}" class="remove-form">
                                     <button type="submit" class="btn btn-sm btn-danger">Remove</button>
                                 </form>
