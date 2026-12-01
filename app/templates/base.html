@@ -26,8 +26,20 @@
                 <li><a href="/">Home</a></li>
                 <li><a href="/products">Products</a></li>
                 <li><a href="/cart">🛒 Cart</a></li>
-                <li><a href="/auth/login">Login</a></li>
-                <li><a href="/admin/">Admin</a></li>
+
+                {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('customer.orders') }}">📦 Orders</a></li>
+
+                    {% if current_user.get_id().startswith('admin_') %}
+                        <li><a href="{{ url_for('admin.dashboard') }}">⚙️ Admin</a></li>
+                        <li><a href="{{ url_for('auth.logout') }}">Logout ({{ current_user.username }})</a></li>
+                    {% else %}
+                        <li><a href="{{ url_for('auth.customer_logout') }}">Logout ({{ current_user.username }})</a></li>
+                    {% endif %}
+                {% else %}
+                    <li><a href="{{ url_for('auth.customer_login') }}">Login</a></li>
+                    <li><a href="{{ url_for('auth.customer_register') }}">Register</a></li>
+                {% endif %}
             </ul>
         </nav>
     </header>
