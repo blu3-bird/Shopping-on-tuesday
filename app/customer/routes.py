@@ -18,13 +18,6 @@ Routes:
 from flask import render_template, redirect, url_for, flash, request, session
 from flask_login import current_user, login_required
 from app.customer import customer
-from app.models import db, Product, Cart, CartItem, Order, OrderItem
-import uuid
-
-
-from flask import render_template, redirect, url_for, flash, request, session
-from flask_login import current_user, login_required
-from app.customer import customer
 from app.models import db, Product, Cart, CartItem, Order, OrderItem, Customer
 import uuid
 
@@ -60,7 +53,15 @@ def _get_or_create_cart():
                     if existing:
                         existing.quantity += item.quantity
                     else:
-                        item.cart_id = cart.id
+                        # Copy into customer cart. Do NOT reassign item.cart_id:
+                        # Cart.items uses delete-orphan cascade, so moving the
+                        # item would mark it orphaned and delete it.
+                        db.session.add(CartItem(
+                            cart_id=cart.id,
+                            product_id=item.product_id,
+                            quantity=item.quantity,
+                        ))
+                # Deleting guest cart cascades away its own items (already merged)
                 db.session.delete(guest_cart)
                 db.session.commit()
                 session.pop('cart_session_id', None)
