@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
 
-{% block title }}{{ admin_orders | length }} Orders - Admin{% endblock %}
+{% block title %}{{ orders | length }} Orders - Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+{% endblock %}
 
 {% block content %}
     <div class="admin-form-container">
@@ -38,9 +42,9 @@
                     {% for order in orders %}
                     <tr>
                         <td><strong>{{ order.order_number }}</strong></td>
-                        <td>{{ order.customer_name }} ({{ order.customer_email }})</td>
-                        <td>{{ order.created_at.strftime('%d %b, %Y') }}</td>
-                        <td>
+                        <td data-label="Customer">{{ order.customer_name }} ({{ order.customer_email }})</td>
+                        <td data-label="Date">{{ order.created_at.strftime('%d %b, %Y') }}</td>
+                        <td data-label="Status">
                             <form method="POST" action="{{ url_for('customer.admin_update_order_status', order_id=order.id) }}">
                                 <select name="status" class="form-input form-select" onchange="this.form.submit()">
                                     {% for s in ['pending', 'paid', 'shipped', 'delivered', 'cancelled'] %}
@@ -50,9 +54,9 @@
                                 <input type="hidden" name="csrf_token" value="">
                             </form>
                         </td>
-                        <td><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
-                        <td>₹{{ order.total_amount }}</td>
-                        <td>
+                        <td data-label="Payment"><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
+                        <td data-label="Total">₹{{ order.total_amount }}</td>
+                        <td data-label="Action">
                             <a href="{{ url_for('customer.admin_order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline">View</a>
                         </td>
                     </tr>
