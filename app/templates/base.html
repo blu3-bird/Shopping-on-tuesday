@@ -21,8 +21,15 @@
                 <span id="name_logo">🛍️ Shopping On Tuesday</span>
             </a>
 
+            <!-- Hamburger toggle (mobile only) -->
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+
             <!-- Navigation Links -->
-            <ul>
+            <ul id="navMenu">
                 <li><a href="/">Home</a></li>
                 <li><a href="/products">Products</a></li>
                 <li><a href="/cart">🛒 Cart</a></li>
@@ -199,6 +206,19 @@
 
     <!-- JavaScript for Modal -->
     <script>
+        // Mobile nav hamburger toggle
+        (function () {
+            const toggle = document.getElementById('navToggle');
+            const menu = document.getElementById('navMenu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function () {
+                    const open = menu.classList.toggle('open');
+                    toggle.classList.toggle('active', open);
+                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+            }
+        })();
+
         // Open About Modal
         document.getElementById('aboutLink').addEventListener('click', function (e) {
             e.preventDefault();
