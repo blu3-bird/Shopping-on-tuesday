@@ -1,0 +1,142 @@
+/* Customer authentication pages (login & register) */
+
+.auth-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: var(--spacing-md) var(--spacing-xs);
+    min-height: 60vh;
+}
+
+.auth-card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-hover);
+    width: 100%;
+    max-width: 440px;
+    padding: var(--spacing-lg) var(--spacing-md);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: var(--spacing-md);
+}
+
+.auth-header h1 {
+    font-size: clamp(1.4rem, 5vw, 1.8rem);
+    margin-bottom: var(--spacing-xs);
+}
+
+.auth-header p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+/* Form fields */
+.auth-form .form-group {
+    margin-bottom: var(--spacing-sm);
+}
+
+.form-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-family: inherit;
+    background: #fff;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    min-height: 44px;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.error-text {
+    display: block;
+    color: var(--accent-color);
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+/* Remember me checkbox */
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-checkbox .checkbox-input {
+    width: 18px;
+    height: 18px;
+    min-height: auto;
+    accent-color: var(--secondary-color);
+}
+
+.form-checkbox .checkbox-label {
+    font-weight: 400;
+    font-size: 0.95rem;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+/* Footer links */
+.auth-footer {
+    margin-top: var(--spacing-md);
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+.auth-footer p {
+    margin-bottom: var(--spacing-xs);
+}
+
+.auth-footer a {
+    font-weight: 600;
+}
+
+/* Alerts (used by these pages) */
+.alert {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--spacing-sm);
+    font-size: 0.95rem;
+    border: 1px solid transparent;
+}
+
+.alert-success {
+    background: #d4edda;
+    color: #155724;
+    border-color: #c3e6cb;
+}
+
+.alert-error {
+    background: #f8d7da;
+    color: #721c24;
+    border-color: #f5c6cb;
+}
+
+.alert-warning {
+    background: #fff3cd;
+    color: #856404;
+    border-color: #ffeeba;
+}
+
+@media (min-width: 480px) {
+    .auth-card {
+        padding: var(--spacing-lg);
+    }
+}
