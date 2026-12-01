@@ -2,6 +2,10 @@
 
 {% block title %}💳 Checkout - Shopping on Tuesday{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+{% endblock %}
+
 {% block content %}
     <div class="admin-form-container">
         <div class="admin-form-header">
@@ -28,9 +32,9 @@
                     <tbody>
                         {% for item in items %}
                         <tr>
-                            <td>{{ item.product.name }}</td>
-                            <td>{{ item.quantity }}</td>
-                            <td>₹{{ item.subtotal }}</td>
+                            <td data-label="Item">{{ item.product.name }}</td>
+                            <td data-label="Qty">{{ item.quantity }}</td>
+                            <td data-label="Price">₹{{ item.subtotal }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
