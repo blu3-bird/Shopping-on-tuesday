@@ -14,14 +14,6 @@
                 <p>Join us and start shopping today</p>
             </div>
 
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-
             <form method="POST" action="{{ url_for('auth.customer_register') }}" class="auth-form">
                 {{ form.hidden_tag() }}
 

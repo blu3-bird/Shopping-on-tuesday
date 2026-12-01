@@ -16,14 +16,6 @@
             {% endif %}
         </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
         {% if not items %}
             <div class="empty-cart">
                 <p>Your cart is empty.</p>

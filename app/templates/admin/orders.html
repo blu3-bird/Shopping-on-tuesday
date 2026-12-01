@@ -13,14 +13,6 @@
             <a href="{{ url_for('admin.products_list') }}" class="btn btn-outline">← Back to Products</a>
         </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
         {% if not orders %}
             <div class="empty-cart">
                 <p>No orders yet.</p>

@@ -15,14 +15,6 @@
         </div>
 
         <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
         <!-- Product Info Banner -->
         <div class="edit-product-info">
             <p>Editing: <strong>{{ product.name }}</strong> (ID: #{{ product.id }})</p>
