@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}🔐 Customer Login - Shopping On Tuesday{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🔐 Welcome Back</h1>
+                <p>Enter your credentials to access your account</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.customer_login') }}" class="auth-form">
+                {{ form.hidden_tag() }}
+
+                <div class="form-group">
+                    {{ form.username.label(class="form-label") }}
+                    {{ form.username(class="form-input", placeholder="Username or Email") }}
+                    {% if form.username.errors %}
+                        {% for error in form.username.errors %}
+                            <span class="error-text">{{ error }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    {{ form.password.label(class="form-label") }}
+                    {{ form.password(class="form-input", placeholder="Password") }}
+                    {% if form.password.errors %}
+                        {% for error in form.password.errors %}
+                            <span class="error-text">{{ error }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group form-checkbox">
+                    {{ form.remember_me(class="checkbox-input") }}
+                    {{ form.remember_me.label(class="checkbox-label") }}
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-large btn-block btn-primary">Log In</button>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="{{ url_for('auth.customer_register') }}">Create an account</a></p>
+                <p><a href="{{ url_for('main.index') }}">← Back to Store</a></p>
+                <p><a href="{{ url_for('auth.login') }}">Admin Login</a></p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
