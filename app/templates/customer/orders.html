@@ -2,6 +2,10 @@
 
 {% block title %}📦 My Orders - Shopping on Tuesday{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+{% endblock %}
+
 {% block content %}
     <div class="admin-form-container">
         <div class="admin-form-header">
@@ -37,12 +41,12 @@
                 <tbody>
                     {% for order in orders %}
                     <tr>
-                        <td><strong>{{ order.order_number }}</strong></td>
-                        <td>{{ order.created_at.strftime('%d %b, %Y') }}</td>
-                        <td><span class="status-{{ order.status }}">{{ order.status }}</span></td>
-                        <td><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
-                        <td>₹{{ order.total_amount }}</td>
-                        <td>
+                        <td data-label="Order Number"><strong>{{ order.order_number }}</strong></td>
+                        <td data-label="Date">{{ order.created_at.strftime('%d %b, %Y') }}</td>
+                        <td data-label="Status"><span class="status-{{ order.status }}">{{ order.status }}</span></td>
+                        <td data-label="Payment"><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
+                        <td data-label="Total">₹{{ order.total_amount }}</td>
+                        <td data-label="Action">
                             <a href="{{ url_for('customer.order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline">View</a>
                         </td>
                     </tr>
