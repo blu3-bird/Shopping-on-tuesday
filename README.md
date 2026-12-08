@@ -111,6 +111,17 @@ Contributions are welcome! Here's how you can help:
 8. **Set up** the database: `flask db stamp head`
 9. **Launch** the project: `python run.py`
 
+## 🧪 Tests
+
+Run the test suite with:
+
+```bash
+poetry install --with dev
+poetry run pytest
+```
+
+The tests use an in-memory SQLite database and the `testing` config. They cover the public pages, the cart and checkout flow, admin login, the price filter, and the Tuesday Drop design rules. GitHub Actions runs the same command for every pull request to `main` (`.github/workflows/tests.yml`).
+
 ## How to make changes:
 
 9. **Create** a new branch: `git checkout -b feature/your-feature`
