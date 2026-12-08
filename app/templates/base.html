@@ -13,16 +13,18 @@
 <body>
     <!-- Header -->
     <header>
-        <nav>
+        <nav aria-label="Main">
             <!-- Logo -->
             <a href="/" class="logo">
-                <img src="{{ url_for('static', filename='uploads/logo.png') }}" alt="Shopping On Tuesday"
+                <span class="logo-mark" aria-hidden="true">SOT</span>
+                <img src="{{ url_for('static', filename='uploads/logo.png') }}" alt="" width="32" height="32"
                     onerror="this.style.display='none'">
-                <span id="name_logo">🛍️ Shopping On Tuesday</span>
+                <span id="name_logo">Shopping On Tuesday</span>
             </a>
 
             <!-- Hamburger toggle (mobile only) -->
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation"
+                aria-expanded="false" aria-controls="navMenu">
                 <span class="bar"></span>
                 <span class="bar"></span>
                 <span class="bar"></span>
@@ -30,26 +32,47 @@
 
             <!-- Navigation Links -->
             <ul id="navMenu">
-                <li><a href="/">Home</a></li>
-                <li><a href="/products">Products</a></li>
-                <li><a href="/cart">🛒 Cart</a></li>
+                <li><a class="nav-link {{ 'is-active' if request.endpoint == 'main.index' }}"
+                        {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %} href="/">Home</a></li>
+                <li><a class="nav-link {{ 'is-active' if request.endpoint in ['main.products', 'main.product_detail'] }}"
+                        {% if request.endpoint in ['main.products', 'main.product_detail'] %}aria-current="page"{% endif %}
+                        href="{{ url_for('main.products') }}">Shop</a></li>
+                <li>
+                    <a class="nav-link {{ 'is-active' if request.endpoint == 'customer.cart' }}"
+                        {% if request.endpoint == 'customer.cart' %}aria-current="page"{% endif %}
+                        href="{{ url_for('customer.cart') }}">Cart
+                        {% if cart_count %}<span class="cart-count">{{ cart_count }}</span>{% endif %}
+                    </a>
+                </li>
 
                 {% if current_user.is_authenticated %}
-                    <li><a href="{{ url_for('customer.orders') }}">📦 Orders</a></li>
+                    <li><a class="nav-link {{ 'is-active' if request.endpoint == 'customer.orders' }}"
+                            href="{{ url_for('customer.orders') }}">Orders</a></li>
 
                     {% if current_user.get_id().startswith('admin_') %}
-                        <li><a href="{{ url_for('admin.dashboard') }}">⚙️ Admin</a></li>
+                        <li><a class="nav-link {{ 'is-active' if request.endpoint and request.endpoint.startswith('admin.') }}"
+                                href="{{ url_for('admin.dashboard') }}">Admin</a></li>
                         <li><a href="{{ url_for('auth.logout') }}">Logout ({{ current_user.username }})</a></li>
                     {% else %}
                         <li><a href="{{ url_for('auth.customer_logout') }}">Logout ({{ current_user.username }})</a></li>
                     {% endif %}
                 {% else %}
-                    <li><a href="{{ url_for('auth.customer_login') }}">Login</a></li>
-                    <li><a href="{{ url_for('auth.customer_register') }}">Register</a></li>
+                    <li><a class="nav-link {{ 'is-active' if request.endpoint == 'auth.customer_login' }}"
+                            href="{{ url_for('auth.customer_login') }}">Login</a></li>
+                    <li><a class="nav-link {{ 'is-active' if request.endpoint == 'auth.customer_register' }}"
+                            href="{{ url_for('auth.customer_register') }}">Register</a></li>
                 {% endif %}
             </ul>
         </nav>
     </header>
+
+    <!-- Ticker -->
+    <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+            <span>New drop every Tuesday ✦ Free delivery over ₹499 ✦ Cash on delivery ✦ 7-day returns ✦ Anime + stationery ✦</span>
+            <span>New drop every Tuesday ✦ Free delivery over ₹499 ✦ Cash on delivery ✦ 7-day returns ✦ Anime + stationery ✦</span>
+        </div>
+    </div>
 
     <main>
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -70,18 +93,21 @@
     <!-- Footer -->
     <footer>
         <div class="footer-content">
-            <p>&copy;
-                <script>document.write(new Date().getFullYear())</script> Shopping On Tuesday. Anime & Stationery
-            </p>
+            <div class="footer-top">
+                <div class="footer-links">
+                    <a href="#" id="reportBugLink">Report a bug</a>
+                    <a href="#" id="aboutLink">About</a>
+                    <a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer">Instagram</a>
+                    <a href="https://github.com/blu3-bird" target="_blank" rel="noopener noreferrer">GitHub</a>
+                </div>
+                <div class="sot-stamp" aria-hidden="true">SOT<br>Drop<br>Est. Tue</div>
+            </div>
 
-            <div class="footer-links">
-                <a href="#" id="reportBugLink">🐛 Report a Bug</a>
-                <a href="#" id="aboutLink">About Me</a>
-                <a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer">
-                    Instagram
-                </a>
+            <div class="footer-mark" aria-hidden="true">Shopping on Tuesday</div>
 
-                <a href="https://github.com/blu3-bird" target="_blank">GitHub</a>
+            <div class="footer-note">
+                <span>&copy; <script>document.write(new Date().getFullYear())</script> Shopping On Tuesday</span>
+                <span>Anime merch &amp; stationery · India</span>
             </div>
         </div>
     </footer>
@@ -220,13 +246,29 @@
         (function () {
             const toggle = document.getElementById('navToggle');
             const menu = document.getElementById('navMenu');
-            if (toggle && menu) {
-                toggle.addEventListener('click', function () {
-                    const open = menu.classList.toggle('open');
-                    toggle.classList.toggle('active', open);
-                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                });
+            if (!toggle || !menu) return;
+
+            function setOpen(open) {
+                menu.classList.toggle('open', open);
+                toggle.classList.toggle('active', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             }
+
+            toggle.addEventListener('click', function () {
+                setOpen(!menu.classList.contains('open'));
+            });
+
+            menu.querySelectorAll('a').forEach(function (link) {
+                link.addEventListener('click', function () { setOpen(false); });
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') setOpen(false);
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+            });
         })();
 
         // Open About Modal
@@ -260,32 +302,6 @@
             }
         });
 
-        function filterProducts(category) {
-            // Get all product cards
-            const products = document.querySelectorAll('.product-card');
-
-            // Get all filter buttons
-            const buttons = document.querySelectorAll('.filter-btn');
-
-            // Remove active class from all buttons
-            buttons.forEach(btn => btn.classList.remove('active'));
-
-            // Add active class to clicked button
-            event.target.classList.add('active');
-
-            // Show/hide products based on category
-            products.forEach(product => {
-                const productCategory = product.getAttribute('data-category');
-
-                if (category === 'all') {
-                    product.classList.remove('hidden');
-                } else if (productCategory === category) {
-                    product.classList.remove('hidden');
-                } else {
-                    product.classList.add('hidden');
-                }
-            });
-        }
         // bug report modal
         document.getElementById('reportBugLink').addEventListener('click', function (e) {
             e.preventDefault();
@@ -513,73 +529,6 @@
             group.remove();
             newImageCount--;
         }
-
-
-        // ================================
-        // PRODUCT IMAGE GALLERY
-        // ================================
-
-        let currentImageIndex = 0;
-
-        function changeImage(direction) {
-            if (typeof productImages === 'undefined' || productImages.length === 0) return;
-
-            currentImageIndex += direction;
-
-            // Loop around
-            if (currentImageIndex < 0) {
-                currentImageIndex = productImages.length - 1;
-            } else if (currentImageIndex >= productImages.length) {
-                currentImageIndex = 0;
-            }
-
-            updateGallery();
-        }
-
-        function selectImage(index) {
-            if (typeof productImages === 'undefined') return;
-
-            currentImageIndex = index;
-            updateGallery();
-        }
-
-        function updateGallery() {
-            // Update main image
-            const mainImage = document.getElementById('mainProductImage');
-            if (mainImage) {
-                mainImage.style.opacity = '0.5';
-                setTimeout(() => {
-                    mainImage.src = productImages[currentImageIndex];
-                    mainImage.style.opacity = '1';
-                }, 150);
-            }
-
-            // Update counter
-            const counter = document.getElementById('currentImageNum');
-            if (counter) {
-                counter.textContent = currentImageIndex + 1;
-            }
-
-            // Update thumbnail active state
-            document.querySelectorAll('.thumbnail-item').forEach((thumb, index) => {
-                if (index === currentImageIndex) {
-                    thumb.classList.add('active');
-                } else {
-                    thumb.classList.remove('active');
-                }
-            });
-        }
-
-        // Keyboard navigation
-        document.addEventListener('keydown', function (e) {
-            if (typeof productImages === 'undefined' || productImages.length <= 1) return;
-
-            if (e.key === 'ArrowLeft') {
-                changeImage(-1);
-            } else if (e.key === 'ArrowRight') {
-                changeImage(1);
-            }
-        });
     </script>
 </body>
 

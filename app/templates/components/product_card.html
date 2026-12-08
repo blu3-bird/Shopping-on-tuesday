@@ -1,0 +1,50 @@
+{% macro render_product_card(product) %}
+{% set images = product.images.all() if product.images else [] %}
+<div class="product-card" data-category="{{ product.category }}" data-price="{{ product.price }}" data-id="{{ product.id }}">
+    <div class="product-media">
+        {% if product.get_image_url %}
+            <img class="product-image" src="{{ product.get_image_url }}" alt="{{ product.name }}"
+                 loading="lazy" width="600" height="600">
+            {% if images|length > 1 %}
+                <img class="product-image product-image-hover" src="{{ images[1].image_url }}" alt=""
+                     loading="lazy" width="600" height="600" aria-hidden="true">
+            {% endif %}
+        {% else %}
+            <div class="product-placeholder">
+                <span class="placeholder-icon" aria-hidden="true">{{ '🎌' if product.category == 'anime' else '📝' }}</span>
+            </div>
+        {% endif %}
+        <div class="category-badge {{ product.category }}">{{ product.category|capitalize }}</div>
+    </div>
+
+    <div class="product-info">
+        <h3 class="product-name"><a href="{{ url_for('main.product_detail', product_id=product.id) }}">{{ product.name }}</a></h3>
+
+        {% if product.description %}
+            <p class="product-description">{{ product.description[:72] }}{% if product.description|length > 72 %}…{% endif %}</p>
+        {% endif %}
+
+        <div class="product-price-container">
+            <p class="product-price">{{ product.price|inr }}</p>
+            {% if product.has_discount and product.original_price %}
+                <s class="product-original-price-small">{{ product.original_price|inr }}</s>
+            {% endif %}
+        </div>
+
+        {% if product.stock > 0 %}
+            <p class="product-stock in-stock">{{ product.stock }} in stock</p>
+        {% else %}
+            <p class="product-stock out-of-stock">Out of stock</p>
+        {% endif %}
+
+        <div class="product-actions">
+            {% if product.stock > 0 %}
+                <form method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}">
+                    <button type="submit" class="btn btn-primary btn-block">Add to cart</button>
+                </form>
+            {% endif %}
+            <a href="{{ url_for('main.product_detail', product_id=product.id) }}" class="btn btn-outline btn-block">View</a>
+        </div>
+    </div>
+</div>
+{% endmacro %}

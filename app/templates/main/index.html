@@ -1,93 +1,145 @@
 {% extends 'base.html' %}
+{% from 'components/product_card.html' import render_product_card %}
 
-{% block title %}🏠Home - Shopping On Tuesday{% endblock %}
+{% block title %}Shopping On Tuesday — a new drop every Tuesday{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
 {% endblock %}
 
-
 {% block content %}
-    <!-- Hero Section -->
-    <section class="hero-section">
-        <h1>🛍️ Welcome to Shopping On Tuesday</h1>
-        <p class="hero-subtitle">Your one-stop shop for Anime Merchandise & Stationery</p>
-        <a href="/products" class="btn btn-large">Browse All Products</a>
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-copy">
+            <span class="hero-kicker">Drop 014 · Live now</span>
+            <h1 class="hero-title">The Tuesday<span class="outline">Drop</span></h1>
+            <p class="hero-lead">
+                A small, numbered batch of anime merch and stationery.
+                New pieces every Tuesday. When the week's stock is gone, it is gone.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ url_for('main.products') }}" class="btn btn-large">Shop the drop</a>
+                <a href="#this-week" class="btn btn-outline btn-large">This week's finds</a>
+            </div>
+            <div class="hero-meta">
+                <div class="hero-meta-item">
+                    <span class="hero-meta-label">Next drop in</span>
+                    <span class="hero-meta-value" id="dropCountdown">--d --h --m</span>
+                </div>
+                <div class="hero-meta-item">
+                    <span class="hero-meta-label">Pieces live</span>
+                    <span class="hero-meta-value">{{ products|length }}</span>
+                </div>
+                <div class="hero-meta-item">
+                    <span class="hero-meta-label">Ships</span>
+                    <span class="hero-meta-value">All India</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <div class="print-stack">
+                <div class="print-card">
+                    {% if products %}
+                        {% if products[0].get_image_url %}
+                            <img src="{{ products[0].get_image_url }}" alt="" loading="lazy" width="600" height="800">
+                        {% else %}
+                            <div class="print-fallback">Anime<br>merch</div>
+                        {% endif %}
+                    {% else %}
+                        <div class="print-fallback">Anime<br>merch</div>
+                    {% endif %}
+                </div>
+                <div class="print-card">
+                    <span class="print-tape"></span>
+                    {% if products|length > 1 and products[1].get_image_url %}
+                        <img src="{{ products[1].get_image_url }}" alt="" loading="lazy" width="600" height="800">
+                    {% else %}
+                        <div class="print-fallback">Stationery<br>drop</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="sot-stamp">SOT<br>Drop<br>014</div>
+        </div>
     </section>
 
     <!-- Categories -->
-    <section class="categories-section">
-        <h2 class="section-title">Shop by Category</h2>
+    <section class="categories-section" aria-labelledby="categories-title">
+        <div class="section-head">
+            <h2 class="section-title" id="categories-title">Shop by shelf <span class="section-index">01 / 02</span></h2>
+        </div>
         <div class="category-grid">
-            <div class="category-card" onclick="window.location.href='/products';">
-                <div class="category-icon">🎌</div>
-                <h3>Anime Merch</h3>
-                <p>Keychains, Posters, Figures</p>
-            </div>
-            <div class="category-card" onclick="window.location.href='/products';">
-                <div class="category-icon">📝</div>
+            <a class="category-card" href="{{ url_for('main.products') }}">
+                <span class="category-index" aria-hidden="true">01</span>
+                <h3>Anime merch</h3>
+                <p>Keychains, prints, figures and small desk things for the shelf.</p>
+                <span class="category-arrow">Shop anime →</span>
+            </a>
+            <a class="category-card" href="{{ url_for('main.products') }}">
+                <span class="category-index" aria-hidden="true">02</span>
                 <h3>Stationery</h3>
-                <p>Notebooks, Pens, Sticky Notes</p>
-            </div>
+                <p>Notebooks, pens and sticky notes that make the desk worth sitting at.</p>
+                <span class="category-arrow">Shop stationery →</span>
+            </a>
         </div>
     </section>
 
     {% from 'components/trust_badges.html' import render_trust_badges %}
     {{ render_trust_badges() }}
 
-    <!-- Featured Products -->
-    <section class="products-section">
-        <h2 class="section-title">Featured Products</h2>
-        
+    <!-- Featured -->
+    <section class="products-section" id="this-week" aria-labelledby="this-week-title">
+        <div class="section-head">
+            <h2 class="section-title" id="this-week-title">This week's finds <span class="section-index">02 / 02</span></h2>
+            <a class="section-link" href="{{ url_for('main.products') }}">See all {{ products|length }} →</a>
+        </div>
+
         {% if products %}
             <div class="product-grid">
                 {% for product in products %}
-                    <div class="product-card">
-                        <!-- Product Image -->
-                        {% if product.image_url %}
-                            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-image">
-                        {% else %}
-                            <div class="product-image product-placeholder">
-                                {% if product.category == 'anime' %}
-                                    <span class="placeholder-icon">🎌</span>
-                                {% else %}
-                                    <span class="placeholder-icon">📝</span>
-                                {% endif %}
-                            </div>
-                        {% endif %}
-                        
-                        <!-- Product Info -->
-                        <div class="product-info">
-                            <h3 class="product-name">{{ product.name }}</h3>
-                            <p class="product-price">₹{{ product.price }}</p>
-                            
-                            <!-- Stock Status -->
-                            {% if product.stock > 0 %}
-                                <p class="product-stock in-stock">✓ In Stock ({{ product.stock }} available)</p>
-                            {% else %}
-                                <p class="product-stock out-of-stock">✗ Out of Stock</p>
-                            {% endif %}
-                            
-                            <!-- Buy Button -->
-                            {% if product.stock > 0 %}
-                                <a href="https://ig.me/m/blu3_bird_?text=Hi! I'm interested in {{ product.name }}" 
-                                   class="btn btn-block"
-                                   target="_blank">
-                                    Buy Now via Instagram
-                                </a>
-                            {% else %}
-                                <button class="btn btn-disabled btn-block" disabled>Out of Stock</button>
-                            {% endif %}
-                        </div>
-                    </div>
+                    {{ render_product_card(product) }}
                 {% endfor %}
             </div>
         {% else %}
-            <!-- No Products Message -->
             <div class="empty-state">
-                <p class="empty-message">No products available yet.</p>
-                <p class="empty-subtitle">Check back soon for amazing deals!</p>
+                <div class="empty-icon" aria-hidden="true">📦</div>
+                <p class="empty-message">The shelf is empty</p>
+                <p class="empty-subtitle">The next drop lands on Tuesday.</p>
+                <a href="{{ url_for('main.products') }}" class="btn">Browse the shop</a>
             </div>
         {% endif %}
     </section>
+
+    <script>
+        // Countdown to the next Tuesday, 10:00 local time.
+        (function () {
+            const el = document.getElementById('dropCountdown');
+            if (!el) return;
+
+            function nextDrop() {
+                const now = new Date();
+                const drop = new Date(now);
+                const day = now.getDay();
+                let add = (2 - day + 7) % 7;
+                if (add === 0 && (now.getHours() > 10 || (now.getHours() === 10 && now.getMinutes() > 0))) {
+                    add = 7;
+                }
+                drop.setDate(now.getDate() + add);
+                drop.setHours(10, 0, 0, 0);
+                return drop;
+            }
+
+            function render() {
+                const ms = nextDrop() - new Date();
+                if (ms < 0) { el.textContent = 'Live now'; return; }
+                const d = Math.floor(ms / 86400000);
+                const h = Math.floor((ms % 86400000) / 3600000);
+                const m = Math.floor((ms % 3600000) / 60000);
+                el.textContent = d + 'd ' + h + 'h ' + m + 'm';
+            }
+
+            render();
+            setInterval(render, 60000);
+        })();
+    </script>
 {% endblock %}

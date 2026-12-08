@@ -3,7 +3,7 @@
 {% block title %}📦 All Products - Admin{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/product_list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -49,7 +49,7 @@
                                     {{ product.category|capitalize }}
                                 </span>
                             </td>
-                            <td>₹{{ product.price }}</td>
+                            <td>{{ product.price|inr }}</td>
                             <td>
                                 {% if product.stock == 0 %}
                                     <span class="stock-tag out-of-stock">Out of Stock</span>

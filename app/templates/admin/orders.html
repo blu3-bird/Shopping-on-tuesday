@@ -47,7 +47,7 @@
                             </form>
                         </td>
                         <td data-label="Payment"><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
-                        <td data-label="Total">₹{{ order.total_amount }}</td>
+                        <td data-label="Total">{{ order.total_amount|inr }}</td>
                         <td data-label="Action">
                             <a href="{{ url_for('customer.admin_order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline">View</a>
                         </td>

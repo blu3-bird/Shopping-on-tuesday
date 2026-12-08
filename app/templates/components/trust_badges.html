@@ -1,38 +1,34 @@
 {% macro render_trust_badges() %}
-<div class="trust-badges-container">
-    <!--Cash on delivery-->
-    <div class="trust-badge" onclick="window.location.href='/products';">
-        <div class="badge-icon">🦥</div>
-        <div class="badge-content">
-            <h4 class="badge-title">Cash On Delivery</h4>
-            <p class="badge-description">No Online payment needed!</p>
+<div class="trust-strip" role="list" aria-label="Store promises">
+    <div class="trust-item" role="listitem">
+        <span class="trust-icon" aria-hidden="true">₹</span>
+        <div>
+            <p class="trust-title">Cash on delivery</p>
+            <p class="trust-description">Pay when the parcel reaches you.</p>
         </div>
     </div>
 
-    <!--Free Delivery-->
-    <div class="trust-badge" onclick="window.location.href='/products';">
-        <div class="badge-icon">📦</div>
-        <div class="badge-content">
-            <h4 class="badge-title">Free Delivery</h4>
-            <p class="badge-description">Get it delivered free.</p>
+    <div class="trust-item" role="listitem">
+        <span class="trust-icon" aria-hidden="true">→</span>
+        <div>
+            <p class="trust-title">Free delivery</p>
+            <p class="trust-description">On orders over ₹499, all India.</p>
         </div>
     </div>
 
-    <!--Seven Days return policy-->
-    <div class="trust-badge" onclick="window.location.href='/products';">
-        <div class="badge-icon">🔙</div>
-        <div class="badge-content">
-            <h4 class="badge-title">7 Days return policy</h4>
-            <p class="badge-description">Buy from us, without any worry with 7 days return policy.</p>
+    <div class="trust-item" role="listitem">
+        <span class="trust-icon" aria-hidden="true">↺</span>
+        <div>
+            <p class="trust-title">7-day returns</p>
+            <p class="trust-description">Wrong or damaged item? Send it back.</p>
         </div>
     </div>
 
-    <!--Authentic products only-->
-    <div class="trust-badge" onclick="window.location.href='/products';">
-        <div class="badge-icon">🦕</div>
-        <div class="badge-content">
-            <h4 class="badge-title">100% Authentic Products</h4>
-            <p class="badge-description">You choose best when you use Us.</p>
+    <div class="trust-item" role="listitem">
+        <span class="trust-icon" aria-hidden="true">✓</span>
+        <div>
+            <p class="trust-title">Checked stock</p>
+            <p class="trust-description">Every piece is confirmed before it ships.</p>
         </div>
     </div>
 </div>

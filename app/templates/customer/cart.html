@@ -42,14 +42,14 @@
                                     <br><small class="text-muted">📦 Imported from Meesho</small>
                                 {% endif %}
                             </td>
-                            <td data-label="Price">₹{{ item.product.selling_price }}</td>
+                            <td data-label="Price">{{ item.product.selling_price|inr }}</td>
                             <td data-label="Quantity">
                                 <form method="POST" action="{{ url_for('customer.cart_update', item_id=item.id) }}" class="quantity-form">
                                     <input type="number" name="quantity" value="{{ item.quantity }}" min="1" class="qty-input">
                                     <button type="submit" class="btn btn-sm btn-outline">Update</button>
                                 </form>
                             </td>
-                            <td data-label="Subtotal">₹{{ item.subtotal }}</td>
+                            <td data-label="Subtotal">{{ item.subtotal|inr }}</td>
                             <td data-label="Action">
                                 <form method="POST" action="{{ url_for('customer.cart_remove', item_id=item.id) }}" class="remove-form">
                                     <button type="submit" class="btn btn-sm btn-danger">Remove</button>
@@ -60,7 +60,7 @@
                     </tbody>
                 </table>
                 <div class="cart-total">
-                    <strong>Total: ₹{{ cart.total }}</strong>
+                    <strong>Total: {{ cart.total|inr }}</strong>
                 </div>
             </div>
         {% endif %}

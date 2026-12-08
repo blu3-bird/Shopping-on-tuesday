@@ -104,10 +104,10 @@
             {% if product.has_discount %}
             <div class="discount-preview">
                 <p>📊 <strong>Current Discount:</strong> 
-                    <span class="preview-original">₹{{ product.original_price }}</span> → 
-                    <span class="preview-price">₹{{ product.price }}</span>
+                    <span class="preview-original">{{ product.original_price|inr }}</span> → 
+                    <span class="preview-price">{{ product.price|inr }}</span>
                     <span class="preview-badge">{{ product.calculated_discount_percent }}% OFF</span>
-                    <span class="preview-savings">(Save ₹{{ product.discount_amount }})</span>
+                    <span class="preview-savings">(Save {{ product.discount_amount|inr }})</span>
                 </p>
             </div>
             {% endif %}
