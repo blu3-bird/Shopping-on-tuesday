@@ -39,6 +39,18 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Fixed `session.sid` → `uuid4` bug in `_get_or_create_cart`
   - PostgreSQL connected to Supabase; all pages verified (200/302)
 
+## 2026-12-09
+- **Phase 5:** UI architecture cleanup + "The Tuesday Drop" redesign
+  - New design system in `base.css`: ink/paper/shelf/drop-red tokens, self-hosted Anton display font, mono labels, square panels, hard offset shadows, ticker, stickers, focus rings, reduced-motion support
+  - Rewrote `index.css`, `products.css`, `product_detail.css` for the catalogue look (hero with countdown, category panels, numbered product cards, framed gallery, delivery table, sticky mobile buy bar)
+  - `dashboard.css` + `product_list.css` (byte-identical) replaced by one `admin.css`; templates updated
+  - Deleted unused `style.css` (1628 lines) and removed it from the README tree
+  - Merged every appended "Vercel theme" block into the original rules: `cart.css`, `add_edit_product.css`, `super_admin_login.css`, `error.css`, `product_detail.css`, `auth.css`
+  - Product card, buttons, forms, alerts, empty state, section titles and trust strip now live once in `base.css`
+  - Responsive: 480/768/1024 breakpoints, 2-up product grid on phones, fluid gutters, aspect-ratio gallery, wrapping pincode row, scrollable admin tables
+  - UX: cart count and active nav link in the header, mobile menu closes on link/Escape/outside, category filter + sort on the listing, lazy images, `inr` price filter
+  - Docs: `docs/plans/005-ui-redesign-tuesday-drop.md`, `docs/ideas/000-dropshipping-ux-backlog.md`, approvals and progress updated
+
 ## 2026-12-01
 - **Phase 4 COMPLETED:** Responsive design + auth fix
   - `app/models.py`: New `Customer` model (username, email, password_hash); `Admin.get_id()`/`Customer.get_id()` return prefixed IDs to avoid collisions

@@ -1,7 +1,7 @@
 # Progress Tracker
 
 ## Current phase
-Phase 4 COMPLETED — Responsive design + auth fix built and verified. Pushed to main.
+Phase 5 COMPLETED — UI architecture cleanup and the "Tuesday Drop" redesign built and verified.
 
 ## Completed
 - [x] Explored existing codebase
@@ -24,6 +24,12 @@ Phase 4 COMPLETED — Responsive design + auth fix built and verified. Pushed to
   - Added missing `errors/404.html`; fixed `admin/orders.html` title typo
   - 22/22 verification checks pass (routes, auth, merge, checkout, order ownership)
 
+- [x] Phase 5: UI architecture + "The Tuesday Drop" redesign — DONE
+  - CSS consolidated: one rule per selector, no override blocks, `admin.css` replaces the duplicate admin files, dead `style.css` removed
+  - New visual system (Anton display font, 4-colour palette, panels, ticker, stamps)
+  - Responsive fixes + cart count, active nav, listing sort, mobile buy bar, `inr` filter
+  - Docs: plan 005, ideas backlog, changelog, approvals, architecture decisions
+
 ## In progress
 - [ ] None — phase complete, awaiting direction
 
@@ -31,10 +37,13 @@ Phase 4 COMPLETED — Responsive design + auth fix built and verified. Pushed to
 - [ ] None
 
 ## Next up
-1. Phase 4b: Payments (Razorpay vs Stripe — awaiting your choice)
-2. Phase 5: Free deployment on Render
+1. Meesho import pipeline design (weekly drop batch)
+2. Search + catalogue filters (see `docs/ideas/000-dropshipping-ux-backlog.md`)
+3. Phase 4b: Payments (Razorpay vs Stripe — awaiting your choice)
+4. Free deployment on Render
 
 ## Session notes
 - 2026-11-27: Phase 3 completed. Cart + orders built and verified with Supabase PostgreSQL.
+- 2026-12-09: Phase 5 completed. CSS consolidated, "Tuesday Drop" design shipped, responsive/UX fixes verified.
 - 2026-12-01: Phase 4 completed. Auth split into Customer/Admin, site made responsive,
   DB FKs migrated from admin→customer, guest cart merge bug fixed. All checks pass.

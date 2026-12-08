@@ -11,6 +11,7 @@ This folder holds all planning, design, approval, change, and progress records f
 | `approval/` | Design doc approvals — sign-off required before building anything |
 | `progress/` | Running progress log, what's done, what's blocked, what's next |
 | `architecture/` | Architecture decisions (DB schema, scraping layer, hosting, etc.) |
+| `ideas/` | Idea backlog for storefront UX and the dropshipping pipeline |
 | `scraping/` | Meesho scraping strategy, selectors, rate limits, robustness notes |
 | `deployment/` | Free hosting + free domain strategy and deployment steps |
 

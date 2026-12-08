@@ -81,16 +81,17 @@ Shopping-on-tuesday/
     └── static/
         ├── js/
         │   └── main.js
+        ├── fonts/
+        │   └── anton-latin.woff2
         └── css/
             ├── error.css
             ├── add_edit_product.css
+            ├── admin.css
             ├── base.css
-            ├── dashboard.css
+            ├── cart.css
             ├── index.css
             ├── products.css
             ├── product_detail.css
-            ├── product_list.css
-            ├── style.css
             └── super_admin_login.css
 ```
 
