@@ -342,6 +342,20 @@ trio = ["trio (>=0.34)"]
 wmi = ["wmi (>=1.5.1) ; sys_platform == \"win32\""]
 
 [[package]]
+name = "dotenv"
+version = "0.9.9"
+description = "Deprecated package"
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = [
+    {file = "dotenv-0.9.9-py2.py3-none-any.whl", hash = "sha256:29cf74a087b31dafdb5a446b6d7e11cbce8ed2741540e2339c69fbef92c94ce9"},
+]
+
+[package.dependencies]
+python-dotenv = "*"
+
+[[package]]
 name = "email-validator"
 version = "2.4.0"
 description = "A robust email address syntax and deliverability validation library."
@@ -1424,4 +1438,4 @@ dev = ["black", "flake8", "isort", "pytest", "pytest-flask"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "64b6437290000cae9d943f9bdd6f5b287f184a240c1c7e33af9738f6dd45c49c"
+content-hash = "f208b62c852ea768b69d3629d30c15021af0a637b36f9c5263c10ec7b446846c"
