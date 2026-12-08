@@ -1,7 +1,7 @@
 #app/__init__.py
-from flask import Flask, render_template
+from flask import Flask, render_template, session
 from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from config import config
 import os
@@ -55,6 +55,41 @@ def create_app(config_name='default'):
     app.register_blueprint(admin, url_prefix='/admin')
     app.register_blueprint(auth, url_prefix='/auth')
     app.register_blueprint(customer)
+
+    @app.template_filter('inr')
+    def inr(value):
+        """Format a price as ₹199, or ₹199.50 when it has paise."""
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return value
+        if number.is_integer():
+            return f"₹{int(number):,}"
+        return f"₹{number:,.2f}"
+
+    @app.context_processor
+    def inject_layout():
+        """Cart count + Instagram URL for the shared header/footer."""
+        from app.models import Cart
+
+        count = 0
+        try:
+            # Match the cart route: logged-in users use their numeric id, guests
+            # use the session cart.
+            if current_user.is_authenticated:
+                cart = Cart.query.filter_by(customer_id=current_user.id).first()
+            else:
+                sid = session.get('cart_session_id')
+                cart = Cart.query.filter_by(session_id=sid).first() if sid else None
+            if cart:
+                count = sum(item.quantity for item in cart.items.all())
+        except Exception:
+            count = 0
+
+        return {
+            'cart_count': count,
+            'instagram_url': app.config['INSTAGRAM_URL'],
+        }
 
     
     @app.errorhandler(500)
