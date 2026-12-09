@@ -113,8 +113,12 @@
                 <dd>Available</dd>
             </div>
             <div class="delivery-row">
+                <dt>Dispatch</dt>
+                <dd>{{ delivery.dispatch_label }}{% if delivery.same_day %} (today){% endif %}</dd>
+            </div>
+            <div class="delivery-row">
                 <dt>Delivery</dt>
-                <dd>3–6 working days</dd>
+                <dd>{{ delivery.arrival_label }}</dd>
             </div>
             <div class="delivery-row">
                 <dt>Returns</dt>
@@ -130,6 +134,7 @@
                    placeholder="6-digit PIN code"
                    inputmode="numeric"
                    maxlength="6"
+                   data-arrival="{{ delivery.arrival_label }}"
                    class="pincode-input">
             <button type="button" class="btn btn-outline" onclick="checkPincode()">Check</button>
             <p id="delivery-message" class="delivery-message" aria-live="polite"></p>
@@ -312,7 +317,7 @@
             message.innerText = 'Enter a valid 6-digit PIN code.';
             message.style.color = 'var(--drop)';
         } else {
-            message.innerText = 'Delivery in 3–6 working days. COD available.';
+            message.innerText = 'Delivers to ' + pincode + ': ' + input.dataset.arrival + '. COD available.';
             message.style.color = 'var(--ink)';
         }
     }

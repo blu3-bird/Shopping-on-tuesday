@@ -14,6 +14,7 @@ PRODUCTS = [
         "stock": 12,
         "category": "anime",
         "image_url": "https://example.com/naruto.jpg",
+        "source_url": "https://www.meesho.com/naruto-keychain/p/abc123",
     },
     {
         "name": "Attack on Titan Poster",

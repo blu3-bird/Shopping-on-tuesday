@@ -1,5 +1,15 @@
 from flask import request , make_response
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import json
+
+from app.constants import (
+    DELIVERY_MAX_WORKING_DAYS,
+    DELIVERY_MIN_WORKING_DAYS,
+    DISPATCH_CUTOFF_HOUR,
+)
+
+IST = ZoneInfo('Asia/Kolkata')
 
 
 def get_recently_viewed():
@@ -16,6 +26,94 @@ def get_recently_viewed():
             return[]
 
     return[]
+
+def _next_working_day(day):
+    """Return day if it is Monday-Friday, else the next Monday."""
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+def _add_working_days(start, days):
+    """Add working days (Mon-Fri) to a date."""
+    current = start
+    added = 0
+    while added < days:
+        current += timedelta(days=1)
+        if current.weekday() < 5:
+            added += 1
+    return current
+
+
+def delivery_window(now=None):
+    """Estimate dispatch and arrival dates for a new order.
+
+    The supplier dispatches on working days. An order placed before the
+    cutoff (4 pm IST) can dispatch the same day, otherwise the next working
+    day. Delivery is counted in working days after dispatch.
+
+    This is an estimate until the supplier sends real dispatch data.
+    """
+    now = now or datetime.now(IST)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=IST)
+
+    cutoff = now.replace(
+        hour=DISPATCH_CUTOFF_HOUR, minute=0, second=0, microsecond=0
+    )
+    same_day = now < cutoff and now.weekday() < 5
+
+    dispatch = now.date()
+    if not same_day:
+        dispatch += timedelta(days=1)
+    dispatch = _next_working_day(dispatch)
+
+    earliest = _add_working_days(dispatch, DELIVERY_MIN_WORKING_DAYS)
+    latest = _add_working_days(dispatch, DELIVERY_MAX_WORKING_DAYS)
+
+    cutoff_label = str(DISPATCH_CUTOFF_HOUR % 12 or 12) + (' am' if DISPATCH_CUTOFF_HOUR < 12 else ' pm')
+
+    return {
+        'dispatch': dispatch,
+        'earliest': earliest,
+        'latest': latest,
+        'same_day': same_day,
+        'cutoff_hour': DISPATCH_CUTOFF_HOUR,
+        'cutoff_label': cutoff_label,
+        'dispatch_label': 'Dispatches ' + dispatch.strftime('%a, %d %b'),
+        'arrival_label': earliest.strftime('%a, %d %b') + ' – ' + latest.strftime('%a, %d %b'),
+    }
+
+
+def build_order_sheet(order, items):
+    """Build a plain-text sheet for placing the order with the supplier."""
+    placed = order.created_at
+    if placed is not None:
+        if placed.tzinfo is None:
+            placed = placed.replace(tzinfo=timezone.utc)
+        placed = placed.astimezone(IST)
+
+    lines = [
+        'ORDER ' + order.order_number,
+        'Placed: ' + (placed.strftime('%d %b %Y, %I:%M %p IST') if placed else '—'),
+        'Customer: ' + order.customer_name + ' / ' + order.customer_phone,
+        'Email: ' + order.customer_email,
+        'Address: ' + ' '.join(order.shipping_address.split()),
+        '',
+        'ITEMS',
+    ]
+
+    for index, item in enumerate(items, start=1):
+        source = item.product.source_url or 'no supplier link'
+        lines.append(
+            str(index) + '. ' + item.product.name +
+            ' x' + str(item.quantity) + ' — ' + source
+        )
+
+    lines.append('')
+    lines.append('Total: Rs ' + ('%.0f' % order.total_amount))
+    return '\n'.join(lines)
+
 
 #another helper function
 def add_to_recently_viewed(response,product_id):

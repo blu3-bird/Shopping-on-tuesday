@@ -292,3 +292,33 @@
     .order-details { grid-template-columns: 1fr 1fr; }
     .order-items { grid-column: 1 / -1; }
 }
+
+/* Delivery estimate + supplier handoff */
+.delivery-estimate {
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--shelf);
+    border: 1.5px solid var(--ink);
+    font-size: 0.9rem;
+}
+
+.handoff-panel {
+    margin-top: var(--spacing-lg);
+    padding-top: var(--spacing-md);
+    border-top: 1.5px solid var(--ink);
+}
+
+.order-sheet-code {
+    min-height: 220px;
+    margin: 12px 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    white-space: pre;
+}
+
+.handoff-panel .delivery-message {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+}

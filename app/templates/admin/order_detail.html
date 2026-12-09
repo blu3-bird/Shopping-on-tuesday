@@ -34,7 +34,7 @@
                 <h3>Items</h3>
                 <table class="cart-table">
                     <thead>
-                        <tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr>
+                        <tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th><th>Supplier</th></tr>
                     </thead>
                     <tbody>
                         {% for item in items %}
@@ -43,6 +43,13 @@
                             <td data-label="Qty">{{ item.quantity }}</td>
                             <td data-label="Price">{{ item.price|inr }}</td>
                             <td data-label="Subtotal">{{ item.subtotal|inr }}</td>
+                            <td data-label="Supplier">
+                                {% if item.product.source_url %}
+                                    <a href="{{ item.product.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Open listing</a>
+                                {% else %}
+                                    <span class="text-muted">No link</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -51,6 +58,41 @@
                     <strong>Total: {{ order.total_amount|inr }}</strong>
                 </div>
             </div>
+
+            <section class="handoff-panel" aria-labelledby="handoff-title">
+                <div class="section-head">
+                    <h3 id="handoff-title">Supplier order sheet</h3>
+                </div>
+                <p class="text-muted">Copy this sheet and place the order with the supplier. The links above open each listing.</p>
+                <textarea id="orderSheet" class="form-input form-textarea order-sheet-code" rows="10" readonly>{{ order_sheet }}</textarea>
+                <button type="button" class="btn btn-primary" onclick="copyOrderSheet()">Copy order sheet</button>
+                <p id="orderSheetStatus" class="delivery-message" aria-live="polite"></p>
+            </section>
         </div>
     </div>
+
+    <script>
+        function copyOrderSheet() {
+            const sheet = document.getElementById('orderSheet');
+            const status = document.getElementById('orderSheetStatus');
+            if (!sheet) return;
+
+            const done = function () {
+                status.innerText = 'Order sheet copied.';
+                status.style.color = 'var(--ink)';
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(sheet.value).then(done).catch(function () {
+                    sheet.select();
+                    document.execCommand('copy');
+                    done();
+                });
+            } else {
+                sheet.select();
+                document.execCommand('copy');
+                done();
+            }
+        }
+    </script>
 {% endblock %}

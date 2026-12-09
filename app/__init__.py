@@ -86,9 +86,12 @@ def create_app(config_name='default'):
         except Exception:
             count = 0
 
+        from app.utils import delivery_window
+
         return {
             'cart_count': count,
             'instagram_url': app.config['INSTAGRAM_URL'],
+            'delivery': delivery_window(),
         }
 
     
