@@ -26,13 +26,13 @@
                         <tr>
                             <td data-label="Item">{{ item.product.name }}</td>
                             <td data-label="Qty">{{ item.quantity }}</td>
-                            <td data-label="Price">₹{{ item.subtotal }}</td>
+                            <td data-label="Price">{{ item.subtotal|inr }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
                 <div class="summary-total">
-                    <strong>Total: ₹{{ cart.total }}</strong>
+                    <strong>Total: {{ cart.total|inr }}</strong>
                 </div>
             </div>
 

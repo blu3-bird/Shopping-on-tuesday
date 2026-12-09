@@ -41,14 +41,14 @@
                         <tr>
                             <td data-label="Product">{{ item.product.name }}</td>
                             <td data-label="Qty">{{ item.quantity }}</td>
-                            <td data-label="Price">₹{{ item.price }}</td>
-                            <td data-label="Subtotal">₹{{ item.subtotal }}</td>
+                            <td data-label="Price">{{ item.price|inr }}</td>
+                            <td data-label="Subtotal">{{ item.subtotal|inr }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
                 <div class="order-total">
-                    <strong>Total: ₹{{ order.total_amount }}</strong>
+                    <strong>Total: {{ order.total_amount|inr }}</strong>
                 </div>
             </div>
         </div>

@@ -81,16 +81,17 @@ Shopping-on-tuesday/
     └── static/
         ├── js/
         │   └── main.js
+        ├── fonts/
+        │   └── anton-latin.woff2
         └── css/
             ├── error.css
             ├── add_edit_product.css
+            ├── admin.css
             ├── base.css
-            ├── dashboard.css
+            ├── cart.css
             ├── index.css
             ├── products.css
             ├── product_detail.css
-            ├── product_list.css
-            ├── style.css
             └── super_admin_login.css
 ```
 
@@ -109,6 +110,17 @@ Contributions are welcome! Here's how you can help:
 7. **Create** database tables: `python -c "from app import create_app, db; from app.models import Product; app = create_app(); app.app_context().push(); db.create_all()"`
 8. **Set up** the database: `flask db stamp head`
 9. **Launch** the project: `python run.py`
+
+## 🧪 Tests
+
+Run the test suite with:
+
+```bash
+poetry install --with dev
+poetry run pytest
+```
+
+The tests use an in-memory SQLite database and the `testing` config. They cover the public pages, the cart and checkout flow, admin login, the price filter, and the Tuesday Drop design rules. GitHub Actions runs the same command for every pull request to `main` (`.github/workflows/tests.yml`).
 
 ## How to make changes:
 

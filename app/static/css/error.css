@@ -1,78 +1,119 @@
-body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-    /* background: #f4f7f9; */
-    color: #222;
-    text-align: center;
-    /* padding: 6rem 1rem; */
-    margin: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-image: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+/* Standalone error pages. These do not extend base.html, so the tokens and
+   font are declared here. */
+
+@font-face {
+    font-family: 'Anton';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/anton-latin.woff2') format('woff2');
 }
 
+:root {
+    --ink: #0A0A0A;
+    --paper: #FFFFFF;
+    --shelf: #F2EFE8;
+    --drop: #FF3B00;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
 body {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    margin: 0;
     min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    text-align: left;
 }
 
-/* Card */
 .card {
-    display: inline-block;
-    background: #ffffff;
-    padding: 2.5rem;
-    border-radius: 16px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    position: relative;
+    width: 100%;
     max-width: 520px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    padding: clamp(24px, 5vw, 48px);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
 }
 
-.card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+/* SOT stamp */
+.card::after {
+    content: "SOT\A DROP";
+    white-space: pre;
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border: 2px dashed var(--ink);
+    transform: rotate(-8deg);
+    font-family: var(--mono);
+    font-size: 0.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    letter-spacing: 0.05em;
 }
 
-/* Heading 500 */
 h1 {
-    font-size: 4rem;
-    margin: 0;
-    color: #e63946;
-    letter-spacing: -1px;
+    margin: 0 0 8px;
+    font-family: 'Anton', 'Arial Narrow', sans-serif;
+    font-size: clamp(4rem, 18vw, 7rem);
+    font-weight: 400;
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--ink);
 }
 
-/* Paragraph */
 p {
-    margin: 0.5rem 0 1.25rem;
-    font-size: 1.1rem;
-    color: #444;
+    margin: 0 0 10px;
+    max-width: 30ch;
+    font-size: 0.95rem;
+    color: #5C574D;
+    line-height: 1.5;
 }
 
-/* Button */
 .button {
-    display: inline-block;
-    margin-top: 0.75rem;
-    padding: 0.7rem 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 10px 18px;
+    background: var(--ink);
+    border: 1.5px solid var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
     text-decoration: none;
-    border-radius: 10px;
-    background: #007bff;
-    color: #fff;
-    font-size: 1rem;
-    border: none;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .button:hover {
-    background: #0069d9;
-    transform: translateY(-2px);
+    background: var(--drop);
+    border-color: var(--drop);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--ink);
 }
 
-/* Small text */
 small {
     display: block;
-    margin-top: 1rem;
-    color: #777;
-    font-size: 0.9rem;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #DED8CB;
+    color: #5C574D;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+    word-break: break-word;
 }

@@ -12,8 +12,9 @@ No code is built until the design doc for that phase is approved here.
 | 3: Pushed to main | — | Done | User | 2026-11-27 |
 | 4: Responsive design + auth fix | `docs/plans/004-responsive-design-auth-fix.md` | Approved | User | 2026-12-01 |
 | 4: Responsive design + auth fix | — | Done | User | 2026-12-01 |
-| 4: Payments | `docs/plans/004-payments.md` | Pending | — | — |
-| 5: Free deployment | `docs/plans/005-deployment.md` | Pending | — | — |
+| 5: UI architecture + "The Tuesday Drop" redesign | `docs/plans/005-ui-redesign-tuesday-drop.md` | Approved | User | 2026-12-09 |
+| 4b: Payments | Not written yet | Pending | — | — |
+| 6: Free deployment | Not written yet | Pending | — | — |
 
 ## How to approve
 Reply with "Approved" for the phase, and I'll record the date and move to building that phase.

@@ -37,6 +37,7 @@ dependencies = [
     "typing-extensions>=4.15.0,<5.0.0",
     "Werkzeug>=3.1.8,<4.0.0",
     "WTForms>=3.2.2,<4.0.0",
+    "dotenv (>=0.9.9,<0.10.0)",
 ]
 
 [project.optional-dependencies]
@@ -69,6 +70,10 @@ target-version = ['py313']
 [tool.isort]
 profile = "black"
 line_length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.poetry.scripts]
 shopping-on-tuesday = "app:main"

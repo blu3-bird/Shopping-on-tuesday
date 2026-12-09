@@ -34,6 +34,13 @@ class DevelopmentConfig(Config):
                     )
                     SECRET_KEY = 'dev-only-insecure-key-never-use-in-production'
 
+class TestingConfig(Config):
+        TESTING = True
+        WTF_CSRF_ENABLED = False
+        SECRET_KEY = 'test-only-key'
+        SQLALCHEMY_DATABASE_URI = 'sqlite://'
+
+
 class ProductionConfig(Config):
             DEBUG = False
 
@@ -48,6 +55,7 @@ class ProductionConfig(Config):
 
 config ={
     'development': DevelopmentConfig,
+    'testing': TestingConfig,
     'production' : ProductionConfig,
     'default': DevelopmentConfig
 }
