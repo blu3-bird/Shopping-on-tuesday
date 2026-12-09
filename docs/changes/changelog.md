@@ -39,6 +39,19 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Fixed `session.sid` → `uuid4` bug in `_get_or_create_cart`
   - PostgreSQL connected to Supabase; all pages verified (200/302)
 
+## 2026-12-08
+- **Phase 6a (built, paused for review):** Supplier handoff + delivery estimate
+  - `app/utils.py`: `delivery_window()` (4 pm IST cutoff, working days, 3–6 day range) and `build_order_sheet()`
+  - `app/constants.py`: cut-off hour and delivery day bounds
+  - `app/__init__.py`: `delivery` added to every template context
+  - `app/customer/routes.py`: admin order detail receives the supplier sheet
+  - `app/templates/admin/order_detail.html`: per-item Meesho link, order-sheet textarea, Copy button
+  - `app/templates/main/product_detail.html`: dispatch date, arrival range, pincode result
+  - `app/templates/customer/checkout.html`: delivery estimate
+  - `app/static/css/cart.css`: estimate and handoff styles
+  - `tests/test_fulfilment.py`: cutoff, weekend, template and handoff tests; suite now 28 passing
+  - Docs: plan 006, backlog items 4 and 20, approvals
+
 ## 2026-12-09
 - **Phase 5:** UI architecture cleanup + "The Tuesday Drop" redesign
   - New design system in `base.css`: ink/paper/shelf/drop-red tokens, self-hosted Anton display font, mono labels, square panels, hard offset shadows, ticker, stickers, focus rings, reduced-motion support

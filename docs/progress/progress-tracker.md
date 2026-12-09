@@ -30,17 +30,22 @@ Phase 5 COMPLETED — UI architecture cleanup and the "Tuesday Drop" redesign bu
   - Responsive fixes + cart count, active nav, listing sort, mobile buy bar, `inr` filter
   - Docs: plan 005, ideas backlog, changelog, approvals, architecture decisions
 
+- [x] Phase 6a: Supplier handoff + delivery estimate — DONE
+  - Admin order page has a copy-ready supplier sheet and listing links
+  - Product detail, pincode result and checkout show a dated delivery range
+  - 28 tests pass; docs updated (plan 006)
+
 ## In progress
-- [ ] None — phase complete, awaiting direction
+- [ ] None — awaiting Week 1 start
 
 ## Blocked
 - [ ] None
 
 ## Next up
-1. Meesho import pipeline design (weekly drop batch)
-2. Search + catalogue filters (see `docs/ideas/000-dropshipping-ux-backlog.md`)
-3. Phase 4b: Payments (Razorpay vs Stripe — awaiting your choice)
-4. Free deployment on Render
+1. Free deployment on Render + Neon Postgres + Upstash Redis + UptimeRobot
+2. Auth role fix (`@admin_required`) + one `users` table + Redis sessions
+3. Product admin + inventory reservations
+4. Phase 4b: Payments (Razorpay Individual + Instamojo/PayU fallback)
 
 ## Session notes
 - 2026-11-27: Phase 3 completed. Cart + orders built and verified with Supabase PostgreSQL.
