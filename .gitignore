@@ -28,3 +28,6 @@ Thumbs.db
 
 # Migrations - keep versions, ignore pycache
 migrations/__pycache__/
+
+# Private roadmap notes (research + two-week plan)
+docs/next-two-weeks/
