@@ -80,6 +80,15 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - DB migration on Supabase: renamed `user_id` → `customer_id` on `cart`/`order`, re-pointed FKs to `customer`
   - Verified: 22/22 checks pass (routes, register/login/logout, duplicate+bad-password rejection, guest cart merge, checkout, order ownership, auth guards)
 
+## 2026-12-09
+- **SEO pass:** new `tests/test_seo.py` with 9 checks (title, one h1, meta description, canonical, Open Graph, Product JSON-LD, robots.txt, sitemap.xml, image alt text)
+  - `app/templates/base.html`: meta description, canonical link, Open Graph + Twitter tags; title and description blocks are reused through `self.title()` / `self.description()`
+  - `app/templates/main/index.html`, `main/products.html`, `main/product_detail.html`: page descriptions, `og:type`, product image as `og:image`, Product + Offer JSON-LD with an INR price and stock availability
+  - `app/main/routes.py`: new `/robots.txt` (blocks admin, auth, cart, checkout, orders) and `/sitemap.xml` (home, shop, every product)
+  - `app/__init__.py`: `canonical_url` added to the template context
+  - Removed `.github/dependabot.yml`, so Dependabot stops opening version-update PRs
+  - Verified: 37 tests pass; head tags, robots.txt and sitemap.xml checked on a local SQLite server
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render

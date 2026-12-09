@@ -13,7 +13,7 @@ Routes:
 """
 
 from app.main import main
-from flask import render_template, current_app , make_response
+from flask import Response, current_app, make_response, render_template, url_for
 from app.constants import FEATURED_PRODUCTS_LIMIT, RELATED_PRODUCTS_LIMIT
 from app.models import Product
 from app.utils import get_recently_viewed, add_to_recently_viewed
@@ -89,3 +89,41 @@ def product_detail(product_id):
     response = add_to_recently_viewed(response, product_id)
 
     return response
+
+@main.route('/robots.txt')
+def robots():
+    """Crawler rules: hide private areas, point to the sitemap."""
+    sitemap_url = url_for('main.sitemap', _external=True)
+    lines = [
+        'User-agent: *',
+        'Disallow: /admin',
+        'Disallow: /auth',
+        'Disallow: /cart',
+        'Disallow: /checkout',
+        'Disallow: /order',
+        'Disallow: /orders',
+        '',
+        f'Sitemap: {sitemap_url}',
+        '',
+    ]
+    return Response('\n'.join(lines), mimetype='text/plain')
+
+
+@main.route('/sitemap.xml')
+def sitemap():
+    """List the public pages and every product for search engines."""
+    urls = [
+        url_for('main.index', _external=True),
+        url_for('main.products', _external=True),
+    ]
+    for product in Product.query.order_by(Product.id).all():
+        urls.append(url_for('main.product_detail', product_id=product.id, _external=True))
+
+    entries = [f'  <url><loc>{url}</loc></url>' for url in urls]
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + '\n'.join(entries)
+        + '\n</urlset>\n'
+    )
+    return Response(xml, mimetype='application/xml')

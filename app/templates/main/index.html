@@ -3,6 +3,10 @@
 
 {% block title %}Shopping On Tuesday — a new drop every Tuesday{% endblock %}
 
+{% block description %}A small, numbered batch of anime merch and stationery. New pieces every Tuesday. Cash on delivery, 7-day returns, ships across India.{% endblock %}
+
+{% block og_image %}{% if products and products[0].get_image_url %}{{ products[0].get_image_url }}{% else %}{{ super() }}{% endif %}{% endblock %}
+
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
 {% endblock %}

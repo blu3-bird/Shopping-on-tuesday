@@ -3,11 +3,35 @@
 
 {% block title %}{{ product.name }} — Shopping On Tuesday{% endblock %}
 
+{% block description %}{% set seo_text = product.name ~ '. ' ~ (product.description or 'Anime merch and stationery from the Tuesday drop.') ~ ' Cash on delivery, ships in 3-6 working days.' %}{{ seo_text|truncate(158, True) }}{% endblock %}
+
+{% block og_type %}product{% endblock %}
+
+{% block og_image %}{% if product.get_image_url %}{{ product.get_image_url }}{% else %}{{ super() }}{% endif %}{% endblock %}
+
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/product_detail.css') }}">
 {% endblock %}
 
 {% block content %}
+{% set primary_image_url = product.get_image_url %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.name|tojson }},
+  "description": {{ (product.description or product.name)|tojson }},
+  "category": {{ product.category|tojson }},
+  {% if primary_image_url %}"image": [{{ primary_image_url|tojson }}],{% endif %}
+  "offers": {
+    "@type": "Offer",
+    "url": "{{ canonical_url }}",
+    "priceCurrency": "INR",
+    "price": "{{ '%.2f'|format(product.price) }}",
+    "availability": "{{ 'https://schema.org/InStock' if (product.stock or 0) > 0 else 'https://schema.org/OutOfStock' }}"
+  }
+}
+</script>
 <!-- Breadcrumb -->
 <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/">Home</a>
