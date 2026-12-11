@@ -89,6 +89,15 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Removed `.github/dependabot.yml`, so Dependabot stops opening version-update PRs
   - Verified: 37 tests pass; head tags, robots.txt and sitemap.xml checked on a local SQLite server
 
+## 2026-12-11
+- **Admin access fix:** `/admin/*` and the admin order routes only checked `@login_required`, so any logged-in customer could read every order and change its status
+  - New `app/permissions.py`: `admin_required` decorator. A guest goes to the login page. A customer goes to the storefront with an "Admin access only" message
+  - `app/models.py`: `is_admin = True` on `Admin`, `is_admin = False` on `Customer`
+  - `app/admin/routes.py`: guard added to all 6 routes
+  - `app/customer/routes.py`: guard added to `/admin/orders`, `/admin/orders/<id>` and `/admin/orders/<id>/status`
+  - New `tests/test_admin_access.py` with 7 checks
+  - Verified: 44 tests pass
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
