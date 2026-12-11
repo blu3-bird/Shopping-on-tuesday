@@ -7,13 +7,36 @@ load_dotenv()
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
+
+def database_uri():
+    """Return the database URL with the driver this project installs.
+
+    Hosts hand out a plain `postgresql://` URL. SQLAlchemy would then try
+    psycopg 3, which is not installed here. Name psycopg2, and keep SQLite
+    as the local default.
+    """
+    url = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(basedir, 'instance', 'arson.db')
+    if url.startswith('postgres://'):
+        url = 'postgresql://' + url[len('postgres://'):]
+    if url.startswith('postgresql://'):
+        url = 'postgresql+psycopg2://' + url[len('postgresql://'):]
+    return url
+
 class Config:
 
         SECRET_KEY = os.environ.get('SECRET_KEY')
 
-        SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(basedir, 'instance' , 'arson.db')
+        SQLALCHEMY_DATABASE_URI = database_uri()
 
         SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+        # A hosted Postgres on a free plan drops idle connections when it
+        # sleeps. Check the connection before each use, and swap out any
+        # connection older than five minutes.
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'pool_pre_ping': True,
+            'pool_recycle': 300,
+        }
 
         UPLOAD_FOLDER = os.path.join(basedir,'app','static','uploads')
 

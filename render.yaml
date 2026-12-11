@@ -1,0 +1,23 @@
+# Render setup for the store. Free web service, free Postgres on Neon.
+# The database URL and the secret key come from the dashboard (they are
+# secrets, so they are not written here).
+
+services:
+  - type: web
+    name: shopping-on-tuesday
+    runtime: python
+    plan: free
+    region: singapore
+    branch: feat/friendly-404
+    buildCommand: pip install poetry && poetry config virtualenvs.create false && poetry install --no-root --only main
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: FLASK_CONFIG
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

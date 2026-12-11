@@ -114,6 +114,13 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - New `tests/test_login_redirects.py` with 8 checks
   - Verified: 63 tests pass; live check: home page 200, POST without a token 400
 
+## 2026-12-11
+- **Friendly 404 page:** `app/templates/errors/404.html` now extends `base.html`, so the header, ticker and footer stay in view
+  - New copy: the page says the page is not here and shows two buttons, "Return to homepage" and "Browse the shop"
+  - New links: orders and the contact email
+  - New `app/static/css/not_found.css` for this page only; `error.css` stays for the 400 and 500 pages
+  - New `tests/test_404_page.py` with 4 checks
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
