@@ -193,6 +193,9 @@ class Admin(db.Model,UserMixin):
     """
     __tablename__ = 'admin'
 
+    # Used by app.permissions.admin_required to tell the two user types apart.
+    is_admin = True
+
     id = db.Column(db.Integer, primary_key=True)
 
     username= db.Column(db.String, unique=True, nullable=False)
@@ -260,6 +263,9 @@ class Customer(db.Model, UserMixin):
         Customer: An instance representing a customer user record.
     """
     __tablename__ = 'customer'
+
+    # A customer must never pass app.permissions.admin_required.
+    is_admin = False
 
     id = db.Column(db.Integer, primary_key=True)
 

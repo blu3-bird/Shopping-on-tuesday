@@ -20,11 +20,13 @@ from app.constants import LOW_STOCK_THRESHOLD, RECENT_PRODUCTS_LIMIT, CATEGORY_A
 from app.models import Product , ProductImage
 from sqlalchemy.exc import DataError , OperationalError , IntegrityError,SQLAlchemyError
 from app.admin.forms import ProductForm
+from app.permissions import admin_required
 from app import db
 
 
 @admin.route('/')
 @login_required
+@admin_required
 def dashboard():
     """
     Display the admin dashboard with product statistics.
@@ -55,6 +57,7 @@ def dashboard():
 
 @admin.route('/products')
 @login_required
+@admin_required
 def products_list():
     """
     Display the list of all products for the admin.
@@ -70,6 +73,7 @@ def products_list():
 
 @admin.route('/add-product',methods=['GET','POST'])
 @login_required
+@admin_required
 def add_product():
 
     form = ProductForm()
@@ -116,6 +120,7 @@ def add_product():
 
 @admin.route('/edit-product/<int:product_id>', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def edit_product(product_id):
     """
     to edit the existing products
@@ -197,6 +202,7 @@ def edit_product(product_id):
 
 @admin.route('/delete-product/<int:product_id>',methods=['POST'])
 @login_required
+@admin_required
 def delete_product(product_id):
     """
     Delete a product from the database.
@@ -228,6 +234,7 @@ def delete_product(product_id):
 
 @admin.route('/import-meesho', methods=['GET', 'POST'])
 @login_required
+@admin_required
 def import_meesho():
     """
     Import a product from Meesho via scraping.
