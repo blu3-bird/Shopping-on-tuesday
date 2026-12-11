@@ -1,37 +1,32 @@
 # Free Deployment Strategy
 
 ## Status
-Not started — awaiting your host + domain choices.
+Approved architecture (not yet deployed): **Render free web service + Neon free Postgres + Upstash free Redis + Cloudflare R2 (or cardless object storage) + UptimeRobot**, on a **₹0 free subdomain**.
 
 ## Constraints
-- $0 budget — free tiers only
+- ₹0 budget — free tiers only, no hosting card required for Render/Neon/Upstash
 - Must support Python/Flask (WSGI)
-- Must support SQLite or free PostgreSQL
-- Must support environment variables (SECRET_KEY, etc.)
-- Free domain or free subdomain
+- Persistent external PostgreSQL (Render wipes local disk and expires its own free Postgres after 30 days)
+- Persistent external object storage for product uploads
+- Must support environment variables (`SECRET_KEY`, `DATABASE_URL`, `REDIS_URL`, etc.)
+- Free subdomain (`*.onrender.com` or `*.pp.ua` / `*.us.kg`)
 
-## Candidate free hosts (to evaluate)
+## Chosen Stack
 
-| Host | Free tier limits | Notes |
-|------|-----------------|-------|
-| Render | 750 hours/month, spins down after inactivity | Popular for Flask, gives `yourapp.onrender.com` |
-| Koyeb | Free tier with Nanos instances | Gives `yourapp.koyeb.app` |
-| PythonAnywhere | Beginner account: 1 web app, MySQL only (no PostgreSQL on free) | `yourapp.pythonanywhere.com` |
-| Fly.io | Small shared VM, 3 shared-cpu-1x VMs free | `yourapp.fly.dev`, needs credit card for verification |
-| Railway | $5 trial credit, then paid | Not truly free long-term |
+| Layer | Choice | Notes |
+|------|--------|-------|
+| Web host | **Render free** (1 web service only, Singapore) | 750 free hours/month; UptimeRobot pings `/healthz` every 5–10 min to prevent 15-min idle spin-down |
+| Database | **Neon free Postgres** (Singapore, 1 GB) | No card required; persists across Render redeploys |
+| Sessions / Cache | **Upstash Redis** (Mumbai, TLS) | 256 MB, 500K commands/month free |
+| Media uploads | **Cloudflare R2** (10 GB free) | Requires a payment method on file to enable; if none is available, use Cloudinary free or Supabase Storage |
+| Scheduled jobs | **GitHub Actions** | Nightly `pg_dump` backups and `ffmpeg` reel rendering (avoids Render worker hours / 512 MB RAM limits) |
 
-## Candidate free domains
-- `yourapp.onrender.com` (comes with Render hosting)
-- `yourapp.koyeb.app` (comes with Koyeb hosting)
-- `yourapp.pythonanywhere.com` (comes with PythonAnywhere)
-- freenom `.tk`, `.ml`, `.ga` (free but less reputable)
-- GitHub Pages custom domain (static only — doesn't work for Flask backend)
-
-## Recommendation (my pick, awaiting your approval)
-**Render free tier** + `yourapp.onrender.com` subdomain. It's the simplest Flask hosting with a free subdomain and SSL included.
+## Free Domain Options
+- `shopping-on-tuesday.onrender.com` (built-in Render subdomain with instant HTTPS; safest ₹0 option)
+- `shoppingontuesday.pp.ua` / `shoppingontuesday.us.kg` via Cloudflare DNS (free community subdomains; avoid `is-a.dev` as its ToS prohibits commercial stores; Freenom `.tk`/`.ml`/`.ga` is no longer free)
 
 ## Deployment artifacts needed
-- `pyproject.toml` (Poetry)
-- `Procfile` or `render.yaml` (start command: `gunicorn wsgi:app`)
-- Environment variables (`SECRET_KEY`, `FLASK_CONFIG=production`)
-- `requirements.txt` export from Poetry (some hosts still need it)
+- `pyproject.toml` and `poetry.lock` (or exported `requirements.txt`)
+- `render.yaml` (start command: `gunicorn -w 2 --threads 4 -b 0.0.0.0:$PORT wsgi:app`)
+- `/healthz` route (lightweight, without heavy DB queries so Neon compute can suspend when idle)
+- Environment variables (`FLASK_CONFIG=production`, `SECRET_KEY`, `DATABASE_URL`, `REDIS_URL`, object-storage keys)

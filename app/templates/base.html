@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Shopping On Tuesday{% endblock %}</title>
 
+    <meta name="description" content="{% block description %}Anime merch and stationery in small numbered drops. New pieces every Tuesday, cash on delivery across India.{% endblock %}">
+    <link rel="canonical" href="{{ canonical_url }}">
+
+    <meta property="og:site_name" content="Shopping On Tuesday">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{{ self.title()|striptags|trim }}">
+    <meta property="og:description" content="{{ self.description()|trim }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='uploads/logo.png', _external=True) }}{% endblock %}">
+    <meta name="twitter:card" content="summary_large_image">
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
     {% block extra_css %}{% endblock %}
 </head>

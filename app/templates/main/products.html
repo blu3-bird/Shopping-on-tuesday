@@ -3,6 +3,10 @@
 
 {% block title %}Shop — Shopping On Tuesday{% endblock %}
 
+{% block description %}Every piece in the current Tuesday drop. Numbered, checked and ready to ship across India with cash on delivery and 7-day returns.{% endblock %}
+
+{% block og_image %}{% if products and products[0].get_image_url %}{{ products[0].get_image_url }}{% else %}{{ super() }}{% endif %}{% endblock %}
+
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/products.css') }}">
 {% endblock %}

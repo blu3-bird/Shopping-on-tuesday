@@ -1,5 +1,5 @@
 #app/__init__.py
-from flask import Flask, render_template, session
+from flask import Flask, render_template, request, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
@@ -86,9 +86,13 @@ def create_app(config_name='default'):
         except Exception:
             count = 0
 
+        from app.utils import delivery_window
+
         return {
+            'canonical_url': request.base_url,
             'cart_count': count,
             'instagram_url': app.config['INSTAGRAM_URL'],
+            'delivery': delivery_window(),
         }
 
     

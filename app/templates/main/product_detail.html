@@ -3,11 +3,35 @@
 
 {% block title %}{{ product.name }} — Shopping On Tuesday{% endblock %}
 
+{% block description %}{% set seo_text = product.name ~ '. ' ~ (product.description or 'Anime merch and stationery from the Tuesday drop.') ~ ' Cash on delivery, ships in 3-6 working days.' %}{{ seo_text|truncate(158, True) }}{% endblock %}
+
+{% block og_type %}product{% endblock %}
+
+{% block og_image %}{% if product.get_image_url %}{{ product.get_image_url }}{% else %}{{ super() }}{% endif %}{% endblock %}
+
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/product_detail.css') }}">
 {% endblock %}
 
 {% block content %}
+{% set primary_image_url = product.get_image_url %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.name|tojson }},
+  "description": {{ (product.description or product.name)|tojson }},
+  "category": {{ product.category|tojson }},
+  {% if primary_image_url %}"image": [{{ primary_image_url|tojson }}],{% endif %}
+  "offers": {
+    "@type": "Offer",
+    "url": "{{ canonical_url }}",
+    "priceCurrency": "INR",
+    "price": "{{ '%.2f'|format(product.price) }}",
+    "availability": "{{ 'https://schema.org/InStock' if (product.stock or 0) > 0 else 'https://schema.org/OutOfStock' }}"
+  }
+}
+</script>
 <!-- Breadcrumb -->
 <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/">Home</a>
@@ -113,8 +137,12 @@
                 <dd>Available</dd>
             </div>
             <div class="delivery-row">
+                <dt>Dispatch</dt>
+                <dd>{{ delivery.dispatch_label }}{% if delivery.same_day %} (today){% endif %}</dd>
+            </div>
+            <div class="delivery-row">
                 <dt>Delivery</dt>
-                <dd>3–6 working days</dd>
+                <dd>{{ delivery.arrival_label }}</dd>
             </div>
             <div class="delivery-row">
                 <dt>Returns</dt>
@@ -130,6 +158,7 @@
                    placeholder="6-digit PIN code"
                    inputmode="numeric"
                    maxlength="6"
+                   data-arrival="{{ delivery.arrival_label }}"
                    class="pincode-input">
             <button type="button" class="btn btn-outline" onclick="checkPincode()">Check</button>
             <p id="delivery-message" class="delivery-message" aria-live="polite"></p>
@@ -312,7 +341,7 @@
             message.innerText = 'Enter a valid 6-digit PIN code.';
             message.style.color = 'var(--drop)';
         } else {
-            message.innerText = 'Delivery in 3–6 working days. COD available.';
+            message.innerText = 'Delivers to ' + pincode + ': ' + input.dataset.arrival + '. COD available.';
             message.style.color = 'var(--ink)';
         }
     }

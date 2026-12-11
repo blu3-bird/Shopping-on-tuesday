@@ -7,7 +7,7 @@ Ideas are not commitments. Each one needs a design doc and approval before it is
 1. **Search** — product names, categories, tags. Needed once the Meesho catalogue passes ~100 SKUs. Server-side query with `?q=`.
 2. **Sort and filter** — price, newest, category, in-stock. Category and sort are already client-side; move to query params when the catalogue grows.
 3. **Ratings and reviews** — Meesho listings carry ratings and review counts. Show them as a stamp on the card and a block on the detail page. Do not invent reviews.
-4. **Delivery promise** — a real estimate from the supplier's dispatch time, not a fixed "5–6 days". Show the cut-off: "Order before 4pm, ships today".
+4. **Delivery promise** — built in Phase 6a: dated dispatch and arrival range from a 4 pm IST cut-off and working days. Still needs real supplier dispatch data to replace the estimate.
 5. **Trust block** — COD, 7-day return, supplier dispatch, and who pays return shipping. Current badges are static.
 6. **One primary CTA** — the product page has Add to Cart and Buy via Instagram. Pick one primary action and demote the other.
 7. **Sticky mobile buy bar** — built in Phase 5.
@@ -26,7 +26,7 @@ Ideas are not commitments. Each one needs a design doc and approval before it is
 17. **Markup rules** — per-category markup, round to ₹9 endings, minimum margin guard.
 18. **Supplier stock sync** — scheduled check; auto-hide out-of-stock items.
 19. **Price change log** — keep old prices so an order can be honoured.
-20. **Order forwarding** — generate the supplier order sheet (product, size, address) for manual or automated placement.
+20. **Order forwarding** — Phase 6a: admin order detail has a copy-ready supplier sheet with item links. Still manual; no automated placement.
 21. **Returns ledger** — track which supplier accepts returns and at what cost.
 22. **Image sync** — store supplier images locally instead of hotlinking, so they do not break.
 

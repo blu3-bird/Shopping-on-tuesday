@@ -13,6 +13,7 @@ No code is built until the design doc for that phase is approved here.
 | 4: Responsive design + auth fix | `docs/plans/004-responsive-design-auth-fix.md` | Approved | User | 2026-12-01 |
 | 4: Responsive design + auth fix | — | Done | User | 2026-12-01 |
 | 5: UI architecture + "The Tuesday Drop" redesign | `docs/plans/005-ui-redesign-tuesday-drop.md` | Approved | User | 2026-12-09 |
+| 6a: Supplier handoff + delivery estimate | `docs/plans/006-order-handoff-delivery-promise.md` | Approved | User | 2026-12-08 |
 | 4b: Payments | Not written yet | Pending | — | — |
 | 6: Free deployment | Not written yet | Pending | — | — |
 

@@ -39,6 +39,19 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Fixed `session.sid` → `uuid4` bug in `_get_or_create_cart`
   - PostgreSQL connected to Supabase; all pages verified (200/302)
 
+## 2026-12-08
+- **Phase 6a (built, paused for review):** Supplier handoff + delivery estimate
+  - `app/utils.py`: `delivery_window()` (4 pm IST cutoff, working days, 3–6 day range) and `build_order_sheet()`
+  - `app/constants.py`: cut-off hour and delivery day bounds
+  - `app/__init__.py`: `delivery` added to every template context
+  - `app/customer/routes.py`: admin order detail receives the supplier sheet
+  - `app/templates/admin/order_detail.html`: per-item Meesho link, order-sheet textarea, Copy button
+  - `app/templates/main/product_detail.html`: dispatch date, arrival range, pincode result
+  - `app/templates/customer/checkout.html`: delivery estimate
+  - `app/static/css/cart.css`: estimate and handoff styles
+  - `tests/test_fulfilment.py`: cutoff, weekend, template and handoff tests; suite now 28 passing
+  - Docs: plan 006, backlog items 4 and 20, approvals
+
 ## 2026-12-09
 - **Phase 5:** UI architecture cleanup + "The Tuesday Drop" redesign
   - New design system in `base.css`: ink/paper/shelf/drop-red tokens, self-hosted Anton display font, mono labels, square panels, hard offset shadows, ticker, stickers, focus rings, reduced-motion support
@@ -66,6 +79,15 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - Templates: new `auth/customer_login.html`, `auth/customer_register.html`; deleted dead `auth/create_admin.html`; added missing `errors/404.html`; fixed `admin/orders.html` title typo; linked `cart.css` + `data-label`s across 6 order/cart templates; removed 11 per-template flash blocks
   - DB migration on Supabase: renamed `user_id` → `customer_id` on `cart`/`order`, re-pointed FKs to `customer`
   - Verified: 22/22 checks pass (routes, register/login/logout, duplicate+bad-password rejection, guest cart merge, checkout, order ownership, auth guards)
+
+## 2026-12-09
+- **SEO pass:** new `tests/test_seo.py` with 9 checks (title, one h1, meta description, canonical, Open Graph, Product JSON-LD, robots.txt, sitemap.xml, image alt text)
+  - `app/templates/base.html`: meta description, canonical link, Open Graph + Twitter tags; title and description blocks are reused through `self.title()` / `self.description()`
+  - `app/templates/main/index.html`, `main/products.html`, `main/product_detail.html`: page descriptions, `og:type`, product image as `og:image`, Product + Offer JSON-LD with an INR price and stock availability
+  - `app/main/routes.py`: new `/robots.txt` (blocks admin, auth, cart, checkout, orders) and `/sitemap.xml` (home, shop, every product)
+  - `app/__init__.py`: `canonical_url` added to the template context
+  - Removed `.github/dependabot.yml`, so Dependabot stops opening version-update PRs
+  - Verified: 37 tests pass; head tags, robots.txt and sitemap.xml checked on a local SQLite server
 
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)

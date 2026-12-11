@@ -233,10 +233,17 @@ def admin_orders():
 @customer.route('/admin/orders/<int:order_id>')
 @login_required
 def admin_order_detail(order_id):
-    """Admin: order detail."""
+    """Admin: order detail with a supplier handoff sheet."""
+    from app.utils import build_order_sheet
+
     order = Order.query.get_or_404(order_id)
     items = order.items.all()
-    return render_template('admin/order_detail.html', order=order, items=items)
+    return render_template(
+        'admin/order_detail.html',
+        order=order,
+        items=items,
+        order_sheet=build_order_sheet(order, items),
+    )
 
 
 @customer.route('/admin/orders/<int:order_id>/status', methods=['POST'])

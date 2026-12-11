@@ -34,6 +34,10 @@
                 <div class="summary-total">
                     <strong>Total: {{ cart.total|inr }}</strong>
                 </div>
+                <p class="delivery-estimate">
+                    Estimated delivery: <strong>{{ delivery.arrival_label }}</strong>
+                    {% if delivery.same_day %}<br><small>Order before {{ delivery.cutoff_label }} IST to dispatch today.</small>{% endif %}
+                </p>
             </div>
 
             <!-- Customer Details Form -->

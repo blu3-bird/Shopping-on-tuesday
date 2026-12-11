@@ -10,3 +10,8 @@ CATEGORY_STATIONERY = 'stationery'
 
 # routes
 ROUTE_ADMIN_DASHBOARD = 'admin.dashboard'
+
+# delivery estimate
+DISPATCH_CUTOFF_HOUR = 16  # 4 pm IST
+DELIVERY_MIN_WORKING_DAYS = 3
+DELIVERY_MAX_WORKING_DAYS = 6
