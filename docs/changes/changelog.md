@@ -98,6 +98,17 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - New `tests/test_admin_access.py` with 7 checks
   - Verified: 44 tests pass
 
+## 2026-12-11
+- **CSRF protection:** `app/__init__.py` creates and initialises `CSRFProtect`, so every POST now needs a token
+  - Templates: token added to the 8 plain HTML forms (add to cart, cart update/remove, checkout, Meesho import, product delete); the empty `csrf_token` value in `admin/orders.html` now renders a real token
+  - `admin/add_product.html`, `admin/edit_product.html`, `auth/login.html`, `auth/customer_register.html`, `auth/customer_login.html` already used `form.hidden_tag()`, which adds the token
+  - Tests run with `WTF_CSRF_ENABLED = False`; `tests/test_csrf.py` turns it on for 5 checks
+- **Login edge cases:** `app/auth/routes.py` new `_safe_next_url()` refuses `?next=` values that point to another site or use `//`
+  - A logged-in customer who opens `/auth/login` now goes to the storefront, not the admin dashboard
+  - `app/__init__.py`: `blueprint_login_views` sends a guest on `/orders` to the customer login; the admin routes now run `admin_required` first, so a guest still reaches the admin login
+  - New `tests/test_login_redirects.py` with 8 checks
+  - Verified: 63 tests pass; live check: home page 200, POST without a token 400
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render

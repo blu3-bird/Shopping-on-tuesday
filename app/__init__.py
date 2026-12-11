@@ -3,12 +3,14 @@ from flask import Flask, render_template, request, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 from config import config
 import os
 
 db = SQLAlchemy()
 login_manager = LoginManager()
 migrate = Migrate()
+csrf = CSRFProtect()
 
 def create_app(config_name='default'):
 
@@ -29,9 +31,12 @@ def create_app(config_name='default'):
     db.init_app(app)
     login_manager.init_app(app)
     migrate.init_app(app, db)
+    csrf.init_app(app)
 
     login_manager.login_view = 'auth.login'
     login_manager.login_message = 'Please log in to access this page'
+    # Send shoppers to the customer login, not the admin login.
+    login_manager.blueprint_login_views = {'customer': 'auth.customer_login'}
 
     @login_manager.user_loader
     def load_user(user_id):

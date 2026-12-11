@@ -13,6 +13,8 @@ Routes:
 """
 
 # app/admin/routes.py
+from urllib.parse import urlparse
+
 from flask import redirect, request, render_template, url_for, flash
 from flask_login import current_user, login_user, logout_user, login_required
 from app.auth.forms import adminForm, CustomerRegisterForm, CustomerLoginForm
@@ -20,6 +22,23 @@ from app.constants import ROUTE_ADMIN_DASHBOARD
 from app.models import Admin, Customer
 from app.auth import auth
 from app import db
+
+
+def _safe_next_url(target):
+    """Return a local path to continue to, or None for anything else.
+
+    The login pages read `?next=`. Without this check a link like
+    `/auth/login?next=https://evil.example` sends the user to another site
+    after a successful login.
+    """
+    if not target:
+        return None
+    if not target.startswith('/') or target.startswith('//'):
+        return None
+    parsed = urlparse(target)
+    if parsed.scheme or parsed.netloc:
+        return None
+    return target
 
 @auth.route('/login', methods=['GET','POST'])
 def login():
@@ -39,7 +58,9 @@ def login():
 
     # check if user is already logged in
     if current_user.is_authenticated:
-        return redirect(url_for(ROUTE_ADMIN_DASHBOARD))
+        if current_user.is_admin:
+            return redirect(url_for(ROUTE_ADMIN_DASHBOARD))
+        return redirect(url_for('main.index'))
     
     form = adminForm()
 
@@ -54,7 +75,7 @@ def login():
         login_user(admin,remember=form.remember_me.data)
         flash(f'Welcome Back {admin.username}!','success')
 
-        next_page = request.args.get('next')
+        next_page = _safe_next_url(request.args.get('next'))
 
         if next_page:
             return redirect(next_page)
@@ -177,7 +198,7 @@ def customer_login():
         login_user(customer, remember=form.remember_me.data)
         flash(f'Welcome Back {customer.username}!', 'success')
 
-        next_page = request.args.get('next')
+        next_page = _safe_next_url(request.args.get('next'))
 
         if next_page:
             return redirect(next_page)

@@ -25,8 +25,8 @@ from app import db
 
 
 @admin.route('/')
-@login_required
 @admin_required
+@login_required
 def dashboard():
     """
     Display the admin dashboard with product statistics.
@@ -56,8 +56,8 @@ def dashboard():
                            recent_products=recent_products)
 
 @admin.route('/products')
-@login_required
 @admin_required
+@login_required
 def products_list():
     """
     Display the list of all products for the admin.
@@ -72,8 +72,8 @@ def products_list():
     return render_template('admin/product_list.html',products = products)
 
 @admin.route('/add-product',methods=['GET','POST'])
-@login_required
 @admin_required
+@login_required
 def add_product():
 
     form = ProductForm()
@@ -119,8 +119,8 @@ def add_product():
     return render_template('admin/add_product.html', form=form)
 
 @admin.route('/edit-product/<int:product_id>', methods=['GET', 'POST'])
-@login_required
 @admin_required
+@login_required
 def edit_product(product_id):
     """
     to edit the existing products
@@ -201,8 +201,8 @@ def edit_product(product_id):
 
 
 @admin.route('/delete-product/<int:product_id>',methods=['POST'])
-@login_required
 @admin_required
+@login_required
 def delete_product(product_id):
     """
     Delete a product from the database.
@@ -233,8 +233,8 @@ def delete_product(product_id):
 
 
 @admin.route('/import-meesho', methods=['GET', 'POST'])
-@login_required
 @admin_required
+@login_required
 def import_meesho():
     """
     Import a product from Meesho via scraping.

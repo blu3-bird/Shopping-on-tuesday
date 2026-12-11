@@ -43,7 +43,7 @@
                                     <option value="{{ s }}" {% if order.status == s %}selected{% endif %}>{{ s }}</option>
                                     {% endfor %}
                                 </select>
-                                <input type="hidden" name="csrf_token" value="">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             </form>
                         </td>
                         <td data-label="Payment"><span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></td>
