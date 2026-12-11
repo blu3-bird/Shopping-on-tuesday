@@ -44,6 +44,7 @@
             <div class="customer-form">
                 <h3>Your Details</h3>
                 <form method="POST" action="{{ url_for('customer.checkout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label class="form-label">Full Name</label>
                         <input type="text" name="customer_name" class="form-input" required>

@@ -251,8 +251,8 @@ def orders():
 
 
 @customer.route('/admin/orders')
-@login_required
 @admin_required
+@login_required
 def admin_orders():
     """Admin: list all orders."""
     orders_list = Order.query.order_by(Order.created_at.desc()).all()
@@ -260,8 +260,8 @@ def admin_orders():
 
 
 @customer.route('/admin/orders/<int:order_id>')
-@login_required
 @admin_required
+@login_required
 def admin_order_detail(order_id):
     """Admin: order detail with a supplier handoff sheet."""
     from app.utils import build_order_sheet
@@ -277,8 +277,8 @@ def admin_order_detail(order_id):
 
 
 @customer.route('/admin/orders/<int:order_id>/status', methods=['POST'])
-@login_required
 @admin_required
+@login_required
 def admin_update_order_status(order_id):
     """Admin: update order status."""
     order = Order.query.get_or_404(order_id)

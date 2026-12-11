@@ -206,6 +206,7 @@
         <div class="product-detail-actions">
             {% if product.stock > 0 %}
                 <form method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-large btn-primary">Add to cart</button>
                 </form>
 
@@ -257,6 +258,7 @@
 <div class="sticky-buy">
     <span class="sticky-buy-price">{{ product.price|inr }}<small>incl. taxes</small></span>
     <form method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-primary">Add to cart</button>
     </form>
 </div>
