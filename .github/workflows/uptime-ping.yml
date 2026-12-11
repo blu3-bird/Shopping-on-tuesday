@@ -1,0 +1,37 @@
+name: Uptime ping
+
+# A free Render web service sleeps after about 15 minutes without a visit.
+# A request every 10 minutes keeps it awake, so the first visitor does not
+# wait about 50 seconds for a cold start.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-ping
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: ping the site
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Request the home page
+        env:
+          SITE_URL: https://shopping-on-tuesday.onrender.com/
+        run: |
+          # One retry, because a cold start can be slow.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$SITE_URL" || true)
+          if [ "$code" != "200" ]; then
+            echo "First request returned $code. Trying again."
+            sleep 20
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$SITE_URL" || true)
+          fi
+          echo "Home page returned $code."
+          test "$code" = "200"
