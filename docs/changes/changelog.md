@@ -97,6 +97,11 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `app/customer/routes.py`: guard added to `/admin/orders`, `/admin/orders/<id>` and `/admin/orders/<id>/status`
   - New `tests/test_admin_access.py` with 7 checks
   - Verified: 44 tests pass
+- **Order page leak fix:** `/order/<id>` showed any order to a guest who guessed the number, because the owner check ran only for logged-in users
+  - `app/customer/routes.py`: new `_can_view_order()` and `_is_admin()` helpers. The page opens for an admin, the customer who owns the order, or the guest who placed it in this session. All other requests get a 404
+  - `app/customer/routes.py`: checkout remembers the order in the session (`placed_order_ids`, last 10), so a guest still sees the confirmation page
+  - New `tests/test_order_access.py` with 6 checks
+  - Verified: 43 tests pass
 
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
