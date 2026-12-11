@@ -78,6 +78,18 @@
     color: var(--drop);
 }
 
+/* On a wide screen the block sits close to the footer. The phone keeps the
+   roomier padding, so the short screen does not feel crowded. */
+@media (min-width: 700px) {
+    main:has(.nf) {
+        padding-bottom: 16px;
+    }
+
+    .nf {
+        padding-bottom: 8px;
+    }
+}
+
 @media (max-width: 520px) {
     .nf-actions .btn {
         width: 100%;
