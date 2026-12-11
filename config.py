@@ -38,6 +38,11 @@ class Config:
             'pool_recycle': 300,
         }
 
+        # Name and email in the footer, the About box and the bug report.
+        # Set them in the environment to change them without a code edit.
+        SITE_OWNER_NAME = os.environ.get('SITE_OWNER_NAME') or 'Pardeep Singh'
+        SITE_OWNER_EMAIL = os.environ.get('SITE_OWNER_EMAIL') or 'youaregifted@myyahoo.com'
+
         UPLOAD_FOLDER = os.path.join(basedir,'app','static','uploads')
 
         MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5mb

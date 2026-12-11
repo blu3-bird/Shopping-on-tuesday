@@ -1115,6 +1115,39 @@ footer {
 
 .send-button:hover { background: var(--drop); border-color: var(--drop); }
 
+/* The bug box has its own small footer. It must not take the page footer
+   styles, which add a wide margin. */
+.bug-hint {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.bug-footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.bug-footer .footer-quote { margin-top: 0; }
+
+.bug-footer .footer-btn {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+}
+
+.bug-footer .footer-btn:hover { color: var(--drop); border-color: var(--drop); }
+
 /* ---------- Responsive ---------- */
 
 @media (min-width: 600px) {

@@ -107,7 +107,8 @@
             <div class="footer-top">
                 <div class="footer-links">
                     <a href="#" id="reportBugLink">Report a bug</a>
-                    <a href="#" id="aboutLink">About</a>
+                    <a href="#" id="aboutLink">About me</a>
+                    <a href="mailto:{{ owner_email }}">Contact</a>
                     <a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer">Instagram</a>
                     <a href="https://github.com/blu3-bird" target="_blank" rel="noopener noreferrer">GitHub</a>
                 </div>
@@ -126,13 +127,13 @@
     <!-- About Me Modal -->
     <div id="aboutModal" class="modal">
         <div class="modal-content">
-            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <button class="close-modal" onclick="closeModal()" aria-label="Close">&times;</button>
 
             <div class="modal-header">
-                <img src="{{ url_for('static', filename='uploads/profile.jpg') }}" alt="Pardeep Singh"
-                    onerror="this.src='https://ui-avatars.com/api/?name=Pardeep+Singh&size=100&background=3498db&color=fff'">
+                <img src="{{ url_for('static', filename='uploads/profile.jpg') }}" alt="{{ owner_name }}"
+                    onerror="this.src='https://ui-avatars.com/api/?name={{ owner_name|replace(' ', '+') }}&size=100&background=3498db&color=fff'">
                 <div>
-                    <h2>Pardeep Singh</h2>
+                    <h2>{{ owner_name }}</h2>
                     <p class="creator-title">Full Stack Explorer | Open Source | Student</p>
                 </div>
             </div>
@@ -186,7 +187,8 @@
                                 <a href="{{ instagram_url }}" class="social-btn instagram" target="_blank">
                                     <span>Instagram</span>
                                 </a>
-                                <button onclick="copyEmail(this)" class="social-btn email-btn">
+                                <button onclick="copyEmail(this)" class="social-btn email-btn"
+                                    data-email="{{ owner_email }}" title="{{ owner_email }}">
                                     <span>Copy Email</span>
                                     <div class="copy-success">Copied!</div>
                                 </button>
@@ -202,9 +204,9 @@
         </div>
     </div>
     <!-- Report Bug Modal -->
-    <div id="reportBugModal" class="modal bug-modal">
+    <div id="reportBugModal" class="modal bug-modal" data-contact-email="{{ owner_email }}">
         <div class="modal-content bug-modal-content">
-            <button class="close-modal" onclick="closeBugModal()">&times;</button>
+            <button class="close-modal" onclick="closeBugModal()" aria-label="Close">&times;</button>
 
             <div class="modal-header bug-header">
                 <p class="bug-symbol">🐛</p>
@@ -221,31 +223,24 @@
                     <label class="where-happen-text" for="where-happen-area">Where did this happen?</label>
                     <textarea class="where-happen-area" id="where-happen-area" placeholder="link"></textarea>
                 </div>
-                <div class="attach-files">
-                    <p class="attach-files-text">please attach any related files (screenshots, screen recordings, etc)
-                    </p>
-                    <label for="file-upload" class="upload-label">Upload Files</label>
-                    <input type="file" id="file-upload" class="file-input">
-                </div>
-
                 <div class="contact-info">
                     <label class="contact-info-request" for="contact-info-area">Please enter your contact info</label>
                     <input type="text" class="contact-info-area" id="contact-info-area"
-                        placeholder="Email adress, Phone number, etc">
+                        placeholder="Email address, phone number, etc">
                 </div>
 
                 <div class="send-reprot">
-                    <button class="send-button">Send Bug Report</button>
+                    <button type="button" class="send-button" id="sendBugButton" onclick="sendBugReport()">Send Bug Report</button>
                 </div>
-                <footer class="site-footer">
-                    <p class="footer-quote">
-                        Thank you for your assistance!
-                    </p>
-                    <p class="footer-copy">
-                        2026 Shopping on Tuesday
-                    </p>
-                    <a href="#" class="footer-btn">Contact Us</a>
-                </footer>
+
+                <p class="bug-hint">
+                    This opens your email app with the report ready to send. Add the screenshots by hand.
+                </p>
+
+                <div class="bug-footer">
+                    <p class="footer-quote">Thank you for your assistance!</p>
+                    <a href="mailto:{{ owner_email }}" class="footer-btn">Contact us</a>
+                </div>
 
             </div>
         </div>
@@ -295,9 +290,11 @@
             document.body.style.overflow = 'auto'; // Restore scrolling
         }
 
-        // Copy Email Function
+        // Copy Email Function. The address comes from the button, so it
+        // matches the config value and not a stale hard-coded string.
         function copyEmail(btn) {
-            const email = "pardeep@example.com"; // Replace with your actual email
+            const email = btn.dataset.email || '';
+            if (!email) return;
             navigator.clipboard.writeText(email).then(() => {
                 btn.classList.add('copied');
                 setTimeout(() => {
@@ -316,12 +313,52 @@
         // bug report modal
         document.getElementById('reportBugLink').addEventListener('click', function (e) {
             e.preventDefault();
-            document.getElementById('reportBugModal').classList.add('active');
+            const modal = document.getElementById('reportBugModal');
+            // Fill in the page the user was on, so they do not type it.
+            const where = document.getElementById('where-happen-area');
+            if (where && !where.value) where.value = window.location.href;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
         });
 
         // Close Modal
         function closeBugModal() {
             document.getElementById('reportBugModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Build an email from the form and hand it to the mail app.
+        function sendBugReport() {
+            const modal = document.getElementById('reportBugModal');
+            const email = modal.dataset.contactEmail || '';
+            const what = document.getElementById('describe-bug-area').value.trim();
+            const where = document.getElementById('where-happen-area').value.trim();
+            const contact = document.getElementById('contact-info-area').value.trim();
+
+            if (!what) {
+                alert('Please describe the bug first.');
+                document.getElementById('describe-bug-area').focus();
+                return;
+            }
+            if (!email) {
+                alert('The contact email is not set.');
+                return;
+            }
+
+            const lines = [
+                'What went wrong:',
+                what,
+                '',
+                'Where it happened:',
+                where || window.location.href,
+                '',
+                'Contact:',
+                contact || 'not given'
+            ];
+
+            const subject = encodeURIComponent('Bug report: Shopping on Tuesday');
+            const body = encodeURIComponent(lines.join('\n'));
+            window.location.href = 'mailto:' + email + '?subject=' + subject + '&body=' + body;
         }
 
         // Close modal when clicking outside
