@@ -95,6 +95,8 @@ def create_app(config_name='default'):
 
         return {
             'canonical_url': request.base_url,
+            'owner_name': app.config.get('SITE_OWNER_NAME', 'Pardeep Singh'),
+            'owner_email': app.config.get('SITE_OWNER_EMAIL', ''),
             'cart_count': count,
             'instagram_url': app.config['INSTAGRAM_URL'],
             'delivery': delivery_window(),
