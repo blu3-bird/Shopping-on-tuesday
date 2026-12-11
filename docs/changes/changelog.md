@@ -121,6 +121,15 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - New `app/static/css/not_found.css` for this page only; `error.css` stays for the 400 and 500 pages
   - New `tests/test_404_page.py` with 4 checks
 
+## 2026-12-11
+- **Footer, About box and bug report:** the two footer boxes had stale details and a button that did nothing
+  - `config.py`: new `SITE_OWNER_NAME` and `SITE_OWNER_EMAIL`, so the name and email come from the environment
+  - `app/__init__.py`: `owner_name` and `owner_email` added to the template context
+  - `base.html`: the About box shows the owner name; "Copy email" copies the real address, not `pardeep@example.com`
+  - `base.html`: the bug form now makes an email with the report and opens the mail app; the page URL fills itself in
+  - `base.html`: the bug box had a second `<footer>`, which took the page footer styles and added a wide gap. It is now a small `.bug-footer`
+  - `base.css`: styles for `.bug-footer` and `.bug-hint`
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
