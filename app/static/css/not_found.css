@@ -1,0 +1,85 @@
+/* 404 page. It extends base.html, so it uses the base tokens and only adds
+   the lost-page block. */
+
+.nf {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 640px;
+    min-height: 58vh;
+    margin: 0 auto;
+    padding: clamp(32px, 7vw, 72px) 0;
+    text-align: center;
+}
+
+.nf-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--drop);
+}
+
+.nf-code {
+    margin: 8px 0 0;
+    font-size: clamp(6rem, 26vw, 13rem);
+    line-height: 0.78;
+    letter-spacing: 0.02em;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--ink);
+    text-stroke: 2px var(--ink);
+}
+
+.nf-code span {
+    color: var(--drop);
+    -webkit-text-stroke: 0;
+}
+
+.nf-lead {
+    margin: 28px auto 0;
+    max-width: 34ch;
+    font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+    line-height: 1.45;
+    color: var(--ink);
+}
+
+.nf-note {
+    margin: 10px auto 0;
+    max-width: 40ch;
+    color: var(--text-secondary);
+}
+
+.nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.nf-help {
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-color);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+
+.nf-help a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.nf-help a:hover {
+    color: var(--drop);
+}
+
+@media (max-width: 520px) {
+    .nf-actions .btn {
+        width: 100%;
+    }
+}
