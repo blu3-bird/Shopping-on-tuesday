@@ -1,19 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <title>404 — Page Not Found</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/error.css') }}">
+{% extends 'base.html' %}
 
-</head>
-<body>
-    <div class="card">
-        <h1>404</h1>
-        <p>Sorry — the page you're looking for doesn't exist.</p>
-        <p>It might have been moved or deleted.</p>
-        <a class="button" href="/">Return to homepage</a>
-        <small>If you believe this is an error, contact youaregifted@myyahoo.com</small>
+{% block title %}Page not found — Shopping On Tuesday{% endblock %}
+
+{% block description %}This page is not here. Go back to the drop or browse the shop.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/not_found.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="nf">
+    <p class="nf-kicker">Error 404 · Lost in the drop</p>
+
+    <h1 class="nf-code">4<span>0</span>4</h1>
+
+    <p class="nf-lead">This page is not here.</p>
+    <p class="nf-note">It may have moved, sold out, or the link may have a typo. The rest of the drop is still open.</p>
+
+    <div class="nf-actions">
+        <a class="btn btn-large" href="{{ url_for('main.index') }}">Return to homepage</a>
+        <a class="btn btn-outline btn-large" href="{{ url_for('main.products') }}">Browse the shop</a>
     </div>
-</body>
-</html>
+
+    <p class="nf-help">
+        Looking for an order? <a href="{{ url_for('customer.orders') }}">Open your orders</a>.
+        Still stuck? <a href="mailto:youaregifted@myyahoo.com">Write to us</a>.
+    </p>
+</section>
+{% endblock %}
