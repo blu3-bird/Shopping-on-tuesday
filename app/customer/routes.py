@@ -15,7 +15,7 @@ Routes:
     - /orders             : Customer order history.
 """
 
-from flask import render_template, redirect, url_for, flash, request, session
+from flask import render_template, redirect, url_for, flash, request, session, abort
 from flask_login import current_user, login_required
 from app.customer import customer
 from app.models import db, Product, Cart, CartItem, Order, OrderItem, Customer
@@ -31,6 +31,31 @@ def _get_customer_id():
             return int(uid.split('_')[1])
         return int(uid)
     return None
+
+
+def _is_admin():
+    """True when the logged-in user is an Admin account."""
+    return current_user.is_authenticated and current_user.is_admin
+
+
+def _can_view_order(order):
+    """Decide who may open an order confirmation page.
+
+    Allowed: an admin, the customer who owns the order, and the guest who
+    placed it in this browser session. Anything else is refused, so a guessed
+    order number does not show someone else's name and address.
+    """
+    if _is_admin():
+        return True
+    if current_user.is_authenticated:
+        return order.customer_id is not None and order.customer_id == _get_customer_id()
+    return order.id in session.get('placed_order_ids', [])
+
+
+def _remember_placed_order(order_id):
+    """Keep the last 10 orders placed in this session, for guest viewing."""
+    placed = session.get('placed_order_ids', [])
+    session['placed_order_ids'] = (placed[-9:] + [order_id]) if placed else [order_id]
 
 
 def _get_or_create_cart():
@@ -197,6 +222,8 @@ def checkout():
         db.session.query(CartItem).filter_by(cart_id=cart.id).delete()
         db.session.commit()
 
+        _remember_placed_order(order.id)
+
         flash(f'Order {order.order_number} placed successfully!', 'success')
         return redirect(url_for('customer.order_detail', order_id=order.id))
 
@@ -207,10 +234,10 @@ def checkout():
 def order_detail(order_id):
     """Order confirmation page."""
     order = Order.query.get_or_404(order_id)
-    # Ensure user can only view their own orders
-    if current_user.is_authenticated and order.customer_id != _get_customer_id():
-        flash('Unauthorized', 'error')
-        return redirect(url_for('main.index'))
+    # Only the owner, an admin, or the guest who placed it in this session.
+    # A 404 does not confirm that the order number exists.
+    if not _can_view_order(order):
+        abort(404)
     items = order.items.all()
     return render_template('customer/order_detail.html', order=order, items=items)
 
