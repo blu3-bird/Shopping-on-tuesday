@@ -15,6 +15,9 @@
 
 {% block content %}
 {% set primary_image_url = product.get_image_url %}
+{% set all_images = product.gallery_images %}
+{% set gallery_urls = all_images|map(attribute='image_url')|list %}
+{% set catalogue_no = '%03d'|format(product.id) %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -22,7 +25,7 @@
   "name": {{ product.name|tojson }},
   "description": {{ (product.description or product.name)|tojson }},
   "category": {{ product.category|tojson }},
-  {% if primary_image_url %}"image": [{{ primary_image_url|tojson }}],{% endif %}
+  {% if gallery_urls %}"image": {{ gallery_urls|tojson }},{% elif primary_image_url %}"image": [{{ primary_image_url|tojson }}],{% endif %}
   "offers": {
     "@type": "Offer",
     "url": "{{ canonical_url }}",
@@ -32,7 +35,6 @@
   }
 }
 </script>
-<!-- Breadcrumb -->
 <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="/">Home</a>
     <span class="breadcrumb-separator" aria-hidden="true">/</span>
@@ -44,21 +46,21 @@
 <div class="product-detail-container">
     <!-- Gallery -->
     <div class="product-detail-image">
-        {% set all_images = product.images.all() %}
-
-        <span class="gallery-index">No. {{ '%03d'|format(product.id) }}</span>
+        <span class="gallery-index">No. {{ catalogue_no }}</span>
 
         {% if all_images %}
             <div class="main-image-container">
                 <img src="{{ all_images[0].image_url }}"
                      alt="{{ product.name }}"
                      id="mainProductImage"
+                     width="800" height="800"
+                     fetchpriority="high"
                      class="main-product-image">
 
                 {% if all_images|length > 1 %}
                     <button type="button" class="gallery-nav gallery-prev" onclick="changeImage(-1)" aria-label="Previous image">‹</button>
                     <button type="button" class="gallery-nav gallery-next" onclick="changeImage(1)" aria-label="Next image">›</button>
-                    <div class="image-counter">
+                    <div class="image-counter" aria-live="polite">
                         <span id="currentImageNum">1</span> / {{ all_images|length }}
                     </div>
                 {% endif %}
@@ -71,7 +73,7 @@
                                 onclick="selectImage({{ loop.index0 }})"
                                 data-index="{{ loop.index0 }}"
                                 aria-label="View image {{ loop.index }}">
-                            <img src="{{ image.image_url }}" alt="" loading="lazy" width="120" height="120">
+                            <img src="{{ image.image_url }}" alt="" width="120" height="120">
                         </button>
                     {% endfor %}
                 </div>
@@ -85,97 +87,131 @@
                 <span class="placeholder-icon-large" aria-hidden="true">{{ '🎌' if product.category == 'anime' else '📝' }}</span>
             </div>
         {% endif %}
-
-        <div class="category-badge-large {{ product.category }}">{{ product.category|capitalize }}</div>
-
-        {% if product.has_discount %}
-            <div class="discount-badge-large">{{ product.calculated_discount_percent }}% off</div>
-        {% endif %}
     </div>
 
     <!-- Buy column -->
     <div class="product-detail-info">
-        <div>
-            <span class="kicker">Drop 014 · {{ product.category|capitalize }}</span>
+        <header class="pd-head">
+            <p class="pd-kicker">{{ product.category|capitalize }} · Drop 014 · No. {{ catalogue_no }}</p>
             <h1 class="product-detail-title">{{ product.name }}</h1>
-        </div>
+        </header>
 
-        <div class="product-detail-price-section">
-            <div class="price-display">
-                <p class="product-detail-price">{{ product.price|inr }}</p>
-                {% if product.has_discount %}
-                    <p class="product-original-price">
-                        <span class="mrp-label">MRP</span>
-                        <span class="mrp-value">{{ product.original_price|inr }}</span>
-                    </p>
-                {% endif %}
-            </div>
-
+        <div class="pd-price">
+            <span class="pd-price-now">{{ product.price|inr }}</span>
             {% if product.has_discount %}
-                <div class="discount-info-box">
-                    <span class="discount-percent-badge">{{ product.calculated_discount_percent }}% off</span>
-                    <span class="savings-text">You save {{ product.discount_amount|int|inr }}</span>
+                <s class="pd-price-was">{{ product.original_price|inr }}</s>
+                <span class="pd-save">Save {{ product.discount_amount|int|inr }} ({{ product.calculated_discount_percent }}%)</span>
+            {% endif %}
+            <span class="pd-tax">incl. taxes</span>
+        </div>
+
+        {% if product.stock > 0 %}
+            <p class="pd-stock in-stock">
+                <span class="stock-icon" aria-hidden="true">✓</span>
+                {% if product.stock <= 3 %}Only {{ product.stock }} left{% else %}In stock{% endif %}
+            </p>
+
+            <form class="pd-buy" method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="qty-stepper">
+                    <button type="button" class="qty-btn" data-step="-1" aria-label="One less">−</button>
+                    <label class="visually-hidden" for="quantity">Quantity</label>
+                    <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ product.stock }}" inputmode="numeric">
+                    <button type="button" class="qty-btn" data-step="1" aria-label="One more">+</button>
                 </div>
-            {% endif %}
+                <button type="submit" class="btn btn-large btn-primary pd-add">Add to cart</button>
+            </form>
+        {% else %}
+            <p class="pd-stock out-of-stock">
+                <span class="stock-icon" aria-hidden="true">✗</span>
+                Out of stock
+            </p>
+            <button type="button" class="btn btn-large btn-disabled pd-add" disabled>Out of stock</button>
+        {% endif %}
 
-            {% if product.stock > 0 %}
-                <p class="stock-badge in-stock">
-                    <span class="stock-icon" aria-hidden="true">✓</span>
-                    <span>{{ product.stock }} in stock</span>
-                </p>
-            {% else %}
-                <p class="stock-badge out-of-stock">
-                    <span class="stock-icon" aria-hidden="true">✗</span>
-                    <span>Out of stock</span>
-                </p>
-            {% endif %}
+        <div class="pd-links">
+            <a href="https://ig.me/m/blu3_bird_?text=Hi! I want {{ product.name }} (No. {{ catalogue_no }}) at {{ product.price|inr }}"
+               class="pd-link"
+               target="_blank" rel="noopener noreferrer">Ask on Instagram <span aria-hidden="true">↗</span></a>
+
+            <div class="share-button-container">
+                <button type="button" class="pd-link share-toggle-btn" onclick="toggleShareMenu()" aria-expanded="false">
+                    Share <span aria-hidden="true">↗</span>
+                </button>
+
+                <div class="share-dropdown" id="shareDropdown">
+                    <a href="https://wa.me/?text={{ product.name }} for {{ product.price|inr }} — {{ request.url }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="share-option whatsapp">
+                        <span class="share-icon" aria-hidden="true">↗</span>
+                        Share on WhatsApp
+                    </a>
+
+                    <button type="button" onclick="copyProductLink()" class="share-option copy-link">
+                        <span class="share-icon" aria-hidden="true">⧉</span>
+                        Copy link
+                    </button>
+
+                    <button type="button" onclick="nativeShare()" class="share-option native-share" id="nativeShareBtn">
+                        <span class="share-icon" aria-hidden="true">↗</span>
+                        More options
+                    </button>
+                </div>
+            </div>
         </div>
 
-        <dl class="delivery-table">
-            <div class="delivery-row">
-                <dt>Cash on delivery</dt>
-                <dd>Available</dd>
-            </div>
-            <div class="delivery-row">
-                <dt>Dispatch</dt>
-                <dd>{{ delivery.dispatch_label }}{% if delivery.same_day %} (today){% endif %}</dd>
-            </div>
-            <div class="delivery-row">
-                <dt>Delivery</dt>
-                <dd>{{ delivery.arrival_label }}</dd>
-            </div>
-            <div class="delivery-row">
-                <dt>Returns</dt>
-                <dd>7 days, unused</dd>
-            </div>
-        </dl>
+        <p class="pd-note">
+            {% if product.stock > 0 %}Cash on delivery. We pack after the order is confirmed.{% else %}This piece is gone. It may return in a later drop.{% endif %}
+        </p>
 
-        <div class="pincode-checker">
-            <h3>Check delivery</h3>
-            <label class="visually-hidden" for="pincode">PIN code</label>
-            <input type="text"
-                   id="pincode"
-                   placeholder="6-digit PIN code"
-                   inputmode="numeric"
-                   maxlength="6"
-                   data-arrival="{{ delivery.arrival_label }}"
-                   class="pincode-input">
-            <button type="button" class="btn btn-outline" onclick="checkPincode()">Check</button>
-            <p id="delivery-message" class="delivery-message" aria-live="polite"></p>
-        </div>
+        <section class="pd-delivery" aria-labelledby="delivery-title">
+            <h2 class="pd-label" id="delivery-title">Delivery</h2>
+            <ul class="pd-facts">
+                <li><span>Dispatch</span><span>{{ delivery.dispatch_label }}{% if delivery.same_day %} (today){% endif %}</span></li>
+                <li><span>Arrival</span><span>{{ delivery.arrival_label }}</span></li>
+                <li><span>Payment</span><span>Cash on delivery</span></li>
+                <li><span>Returns</span><span>7 days, unused</span></li>
+            </ul>
 
-        <div class="product-detail-description">
-            <h3>Notes</h3>
+            <div class="pincode-checker">
+                <label class="pd-label" for="pincode">PIN code check</label>
+                <div class="pincode-row">
+                    <input type="text"
+                           id="pincode"
+                           placeholder="6-digit PIN"
+                           inputmode="numeric"
+                           maxlength="6"
+                           autocomplete="postal-code"
+                           data-arrival="{{ delivery.arrival_label }}"
+                           class="pincode-input">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="checkPincode()">Check</button>
+                </div>
+                <p id="delivery-message" class="delivery-message" aria-live="polite">
+                    We ship to every PIN code in India. This check gives an estimate only.
+                </p>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<!-- Long copy below the panel: keeps the buy column short -->
+<section class="pd-more" aria-label="Product details">
+    <details class="pd-accordion">
+        <summary>Details</summary>
+        <div class="pd-accordion-body">
             {% if product.description %}
                 <p>{{ product.description }}</p>
             {% else %}
                 <p class="no-description">No description yet.</p>
             {% endif %}
         </div>
+    </details>
 
-        {% if product.highlights %}
-            <div class="product-highlights-section">
-                <h3>In the box</h3>
+    {% if product.highlights %}
+        <details class="pd-accordion">
+            <summary>In the box</summary>
+            <div class="pd-accordion-body">
                 <ul class="highlight-list">
                     {% for highlight in product.highlights.split('\n') %}
                         {% if highlight.strip() %}
@@ -184,74 +220,21 @@
                     {% endfor %}
                 </ul>
             </div>
-        {% endif %}
+        </details>
+    {% endif %}
 
-        <div class="product-meta">
-            <div class="meta-item">
-                <span class="meta-label">Shelf</span>
-                <span class="meta-value">{{ product.category|capitalize }}</span>
-            </div>
-            <div class="meta-item">
-                <span class="meta-label">Catalogue no.</span>
-                <span class="meta-value">#{{ '%03d'|format(product.id) }}</span>
-            </div>
-            {% if product.created_at %}
-                <div class="meta-item">
-                    <span class="meta-label">Added</span>
-                    <span class="meta-value">{{ product.created_at.strftime('%d %b %Y') }}</span>
-                </div>
-            {% endif %}
+    <details class="pd-accordion">
+        <summary>Delivery and returns</summary>
+        <div class="pd-accordion-body">
+            <p>We pack in 1 working day. The parcel arrives in 3 to 6 working days.</p>
+            <p>Cash on delivery is available on every order. Return unused items within 7 days.</p>
         </div>
+    </details>
+</section>
 
-        <div class="product-detail-actions">
-            {% if product.stock > 0 %}
-                <form method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-large btn-primary">Add to cart</button>
-                </form>
-
-                <a href="https://ig.me/m/blu3_bird_?text=Hi! I want {{ product.name }} (No. {{ '%03d'|format(product.id) }}) at {{ product.price|inr }}"
-                   class="btn btn-large btn-outline"
-                   target="_blank" rel="noopener noreferrer">
-                    Ask on Instagram
-                </a>
-
-                <div class="share-button-container">
-                    <button type="button" class="btn btn-outline btn-large share-toggle-btn" onclick="toggleShareMenu()">
-                        Share this piece
-                        <span class="dropdown-arrow" aria-hidden="true">▼</span>
-                    </button>
-
-                    <div class="share-dropdown" id="shareDropdown">
-                        <a href="https://wa.me/?text={{ product.name }} for {{ product.price|inr }} — {{ request.url }}"
-                           target="_blank" rel="noopener noreferrer"
-                           class="share-option whatsapp">
-                            <span class="share-icon" aria-hidden="true">↗</span>
-                            Share on WhatsApp
-                        </a>
-
-                        <button type="button" onclick="copyProductLink()" class="share-option copy-link">
-                            <span class="share-icon" aria-hidden="true">⧉</span>
-                            Copy link
-                        </button>
-
-                        <button type="button" onclick="nativeShare()" class="share-option native-share" id="nativeShareBtn">
-                            <span class="share-icon" aria-hidden="true">↗</span>
-                            More options
-                        </button>
-                    </div>
-                </div>
-
-                <p class="purchase-note">COD available. The parcel ships after stock is confirmed.</p>
-            {% else %}
-                <button class="btn btn-large btn-disabled" disabled>Out of stock</button>
-                <p class="purchase-note">This piece is gone. It may return in a later drop.</p>
-            {% endif %}
-
-            <a href="/products" class="btn btn-outline btn-large">← Back to the shop</a>
-        </div>
-    </div>
-</div>
+<p class="pd-catalogno">
+    Catalogue no. {{ catalogue_no }}{% if product.created_at %} · Added {{ product.created_at.strftime('%d %b %Y') }}{% endif %}
+</p>
 
 <!-- Sticky mobile buy bar -->
 {% if product.stock > 0 %}
@@ -264,10 +247,14 @@
 </div>
 {% endif %}
 
+{% set section_total = (1 if related_products else 0) + (1 if recently_viewed_products else 0) %}
+{% set section_number = namespace(value=0) %}
+
 {% if related_products %}
+    {% set section_number.value = section_number.value + 1 %}
     <section class="related-products-section" aria-labelledby="related-title">
         <div class="section-head">
-            <h2 class="section-title" id="related-title">More from the shelf <span class="section-index">01 / 02</span></h2>
+            <h2 class="section-title" id="related-title">More from the shelf <span class="section-index">{{ '%02d'|format(section_number.value) }} / {{ '%02d'|format(section_total) }}</span></h2>
         </div>
         <div class="product-grid">
             {% for p in related_products %}
@@ -278,9 +265,10 @@
 {% endif %}
 
 {% if recently_viewed_products %}
+    {% set section_number.value = section_number.value + 1 %}
     <section class="recently-viewed-section" aria-labelledby="recent-title">
         <div class="section-head">
-            <h2 class="section-title" id="recent-title">Recently viewed <span class="section-index">02 / 02</span></h2>
+            <h2 class="section-title" id="recent-title">Recently viewed <span class="section-index">{{ '%02d'|format(section_number.value) }} / {{ '%02d'|format(section_total) }}</span></h2>
         </div>
         <div class="product-grid">
             {% for p in recently_viewed_products %}
@@ -291,13 +279,7 @@
 {% endif %}
 
 <script>
-    const productImages = [
-        {% if product.images.all() %}
-            {% for image in product.images.all() %}
-                "{{ image.image_url }}"{{ "," if not loop.last else "" }}
-            {% endfor %}
-        {% endif %}
-    ];
+    const productImages = {{ gallery_urls|tojson }};
 
     let currentImageIndex = 0;
 
@@ -343,12 +325,58 @@
             message.innerText = 'Enter a valid 6-digit PIN code.';
             message.style.color = 'var(--drop)';
         } else {
-            message.innerText = 'Delivers to ' + pincode + ': ' + input.dataset.arrival + '. COD available.';
+            message.innerText = 'We deliver to ' + pincode + '. Arrival is about ' +
+                input.dataset.arrival + '. COD is available.';
             message.style.color = 'var(--ink)';
         }
     }
 
+    function setupQuantity() {
+        const input = document.getElementById('quantity');
+        if (!input) return;
+        const max = parseInt(input.max, 10) || 1;
+
+        document.querySelectorAll('.qty-btn').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const step = parseInt(button.dataset.step, 10);
+                let value = parseInt(input.value, 10) || 1;
+                value = Math.min(max, Math.max(1, value + step));
+                input.value = value;
+            });
+        });
+
+        input.addEventListener('change', function () {
+            let value = parseInt(input.value, 10) || 1;
+            input.value = Math.min(max, Math.max(1, value));
+        });
+    }
+
+    function setupGallery() {
+        const mainImg = document.getElementById('mainProductImage');
+        if (!mainImg || productImages.length < 2) return;
+
+        // Swipe on touch screens.
+        let touchStartX = 0;
+        mainImg.addEventListener('touchstart', function (event) {
+            touchStartX = event.changedTouches[0].clientX;
+        }, { passive: true });
+
+        mainImg.addEventListener('touchend', function (event) {
+            const distance = event.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(distance) > 40) changeImage(distance < 0 ? 1 : -1);
+        }, { passive: true });
+
+        // Arrow keys.
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowLeft') changeImage(-1);
+            if (event.key === 'ArrowRight') changeImage(1);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        setupGallery();
+        setupQuantity();
+
         const input = document.getElementById('pincode');
         if (input) {
             input.addEventListener('input', function () {
