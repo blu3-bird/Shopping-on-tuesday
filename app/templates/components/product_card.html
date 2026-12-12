@@ -1,5 +1,5 @@
 {% macro render_product_card(product) %}
-{% set images = product.images.all() if product.images else [] %}
+{% set images = product.gallery_images if product.images else [] %}
 <div class="product-card" data-category="{{ product.category }}" data-price="{{ product.price }}" data-id="{{ product.id }}">
     <div class="product-media">
         {% if product.get_image_url %}
