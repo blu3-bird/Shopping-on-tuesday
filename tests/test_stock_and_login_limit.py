@@ -38,6 +38,27 @@ def test_cart_add_stops_at_stock_and_says_so(app, client):
         assert item.quantity == 1
 
 
+def test_cart_add_takes_the_quantity_from_the_form(app, client):
+    # Product 2 has 5 in stock.
+    client.post("/cart/add/2", data={"quantity": 3})
+
+    with app.app_context():
+        assert CartItem.query.one().quantity == 3
+
+
+def test_cart_add_refuses_a_quantity_above_stock(app, client):
+    # Product 5 has 18 in stock; give it 2 for this check.
+    with app.app_context():
+        db.session.get(Product, 5).stock = 2
+        db.session.commit()
+
+    response = client.post("/cart/add/5", data={"quantity": 5}, follow_redirects=True)
+
+    assert b"Only 2 of Pastel Gel Pens in stock" in response.data
+    with app.app_context():
+        assert CartItem.query.count() == 0
+
+
 def test_cart_add_refuses_an_empty_shelf(app, client):
     # Product 3 has 0 in stock.
     response = client.post("/cart/add/3", follow_redirects=True)
