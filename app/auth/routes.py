@@ -21,7 +21,21 @@ from app.auth.forms import adminForm, CustomerRegisterForm, CustomerLoginForm
 from app.constants import ROUTE_ADMIN_DASHBOARD
 from app.models import Admin, Customer
 from app.auth import auth
+from app.rate_limit import clear as clear_failures, client_ip, record_failure, seconds_to_wait
 from app import db
+
+
+def _too_many_tries(ip, username):
+    """Return a message when this person must wait, else None.
+
+    Five wrong tries in 15 minutes stop further tries for the rest of the
+    wait. A good login clears the count.
+    """
+    wait = seconds_to_wait(ip, username)
+    if not wait:
+        return None
+    minutes = (wait + 59) // 60
+    return f'Too many wrong tries. Try again in {minutes} minute' + ('s.' if minutes != 1 else '.')
 
 
 def _safe_next_url(target):
@@ -66,12 +80,22 @@ def login():
 
     if form.validate_on_submit():
 
-        admin = Admin.query.filter_by(username=form.username.data).first()
+        ip = client_ip()
+        username = form.username.data or ''
+
+        blocked = _too_many_tries(ip, username)
+        if blocked:
+            flash(blocked, 'error')
+            return redirect(url_for('auth.login'))
+
+        admin = Admin.query.filter_by(username=username).first()
 
         if admin is None or not admin.check_password(form.password.data):
+            record_failure(ip, username)
             flash("Invalid Username or Password",'error')
             return redirect(url_for('auth.login'))
 
+        clear_failures(ip, username)
         login_user(admin,remember=form.remember_me.data)
         flash(f'Welcome Back {admin.username}!','success')
 
@@ -181,20 +205,30 @@ def customer_login():
 
     if form.validate_on_submit():
 
+        ip = client_ip()
+        username = form.username.data or ''
+
+        blocked = _too_many_tries(ip, username)
+        if blocked:
+            flash(blocked, 'error')
+            return redirect(url_for('auth.customer_login'))
+
         # Try to find customer by username or email
         customer = Customer.query.filter_by(
-            username=form.username.data
+            username=username
         ).first()
 
         if not customer:
             customer = Customer.query.filter_by(
-                email=form.username.data
+                email=username
             ).first()
 
         if customer is None or not customer.check_password(form.password.data):
+            record_failure(ip, username)
             flash('Invalid Username/Email or Password', 'error')
             return redirect(url_for('auth.customer_login'))
 
+        clear_failures(ip, username)
         login_user(customer, remember=form.remember_me.data)
         flash(f'Welcome Back {customer.username}!', 'success')
 
