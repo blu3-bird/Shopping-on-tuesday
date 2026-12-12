@@ -123,17 +123,26 @@ def cart_add(product_id):
         flash(f'{product.name} is out of stock', 'error')
         return redirect(request.referrer or url_for('main.index'))
 
+    # The product page sends a quantity. Other links send none, so default to 1.
+    try:
+        wanted = int(request.form.get('quantity', 1))
+    except (TypeError, ValueError):
+        wanted = 1
+    wanted = max(1, wanted)
+
     # Check if item already in cart
     existing = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
+    already = existing.quantity if existing else 0
+
+    # Never put more in the cart than the shelf holds.
+    if already + wanted > product.stock:
+        flash(f'Only {product.stock} of {product.name} in stock', 'error')
+        return redirect(request.referrer or url_for('main.index'))
 
     if existing:
-        # Never put more in the cart than the shelf holds.
-        if existing.quantity + 1 > product.stock:
-            flash(f'Only {product.stock} of {product.name} in stock', 'error')
-            return redirect(request.referrer or url_for('main.index'))
-        existing.quantity += 1
+        existing.quantity += wanted
     else:
-        item = CartItem(cart_id=cart.id, product_id=product_id, quantity=1)
+        item = CartItem(cart_id=cart.id, product_id=product_id, quantity=wanted)
         db.session.add(item)
 
     db.session.commit()
