@@ -130,6 +130,17 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `base.html`: the bug box had a second `<footer>`, which took the page footer styles and added a wide gap. It is now a small `.bug-footer`
   - `base.css`: styles for `.bug-footer` and `.bug-hint`
 
+## 2026-12-12
+- **Admin account on the live site:** the live database had no admin, so `/admin` could not be opened
+  - New `scripts/create_admin.py`: makes an admin from `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, or resets the password of the existing account. Needs 8 characters or more
+- **Stock moves with an order:** checkout made the order but never lowered `Product.stock`
+  - `app/customer/routes.py`: checkout now refuses an order when a cart line is above the stock, and takes the quantity off the shelf in the same commit
+  - `app/customer/routes.py`: `cart_add` refuses a sold-out product, and stops the cart at the stock. `cart_update` lowers the quantity to the stock and tells the buyer
+- **Limit on wrong logins:** five wrong tries in 15 minutes now block more tries for that address and name
+  - New `app/rate_limit.py`: in-memory count, no database table. A good login clears the count. It reads the visitor address from `X-Forwarded-For`
+  - `app/auth/routes.py`: the admin login and the customer login both use the limit
+  - New `tests/test_stock_and_login_limit.py` with 6 checks
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
