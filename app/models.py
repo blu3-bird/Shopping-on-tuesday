@@ -145,6 +145,18 @@ class Product(db.Model):
             return primary.image_url
         
         return self.image_url
+
+    @property
+    def gallery_images(self):
+        """All images for the gallery, primary first.
+
+        The gallery must open on the primary image. The other images keep
+        their display order.
+        """
+        return sorted(
+            self.images.all(),
+            key=lambda image: (not image.is_primary, image.display_order or 0),
+        )
     
 class ProductImage(db.Model):
     """
