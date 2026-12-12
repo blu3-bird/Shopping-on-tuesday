@@ -119,9 +119,18 @@ def cart_add(product_id):
     product = Product.query.get_or_404(product_id)
     cart = _get_or_create_cart()
 
+    if (product.stock or 0) <= 0:
+        flash(f'{product.name} is out of stock', 'error')
+        return redirect(request.referrer or url_for('main.index'))
+
     # Check if item already in cart
     existing = CartItem.query.filter_by(cart_id=cart.id, product_id=product_id).first()
+
     if existing:
+        # Never put more in the cart than the shelf holds.
+        if existing.quantity + 1 > product.stock:
+            flash(f'Only {product.stock} of {product.name} in stock', 'error')
+            return redirect(request.referrer or url_for('main.index'))
         existing.quantity += 1
     else:
         item = CartItem(cart_id=cart.id, product_id=product_id, quantity=1)
@@ -162,9 +171,14 @@ def cart_update(item_id):
     except (ValueError, TypeError):
         quantity = 1
 
-    if quantity < 1:
+    stock = item.product.stock or 0
+
+    if quantity < 1 or stock <= 0:
         db.session.delete(item)
         flash('Item removed from cart', 'success')
+    elif quantity > stock:
+        item.quantity = stock
+        flash(f'Only {stock} of {item.product.name} in stock', 'error')
     else:
         item.quantity = quantity
         flash('Cart updated', 'success')
@@ -193,6 +207,14 @@ def checkout():
             flash('Please fill in all fields', 'error')
             return render_template('customer/checkout.html', cart=cart, items=items)
 
+        # The shelf may have changed since the item went in the cart.
+        # Two buyers who click at the same moment can both pass this check;
+        # a small shop can fix one order by hand.
+        short = [item.product.name for item in items if item.quantity > (item.product.stock or 0)]
+        if short:
+            flash('Not enough stock for: ' + ', '.join(short) + '. Please change the cart.', 'error')
+            return render_template('customer/checkout.html', cart=cart, items=items)
+
         # Create order
         order = Order(
             order_number=Order.generate_order_number(),
@@ -208,7 +230,7 @@ def checkout():
         db.session.add(order)
         db.session.flush()
 
-        # Create order items from cart
+        # Create order items from cart, and take the stock off the shelf
         for item in items:
             order_item = OrderItem(
                 order_id=order.id,
@@ -217,6 +239,7 @@ def checkout():
                 price=item.product.selling_price,
             )
             db.session.add(order_item)
+            item.product.stock -= item.quantity
 
         # Clear cart
         db.session.query(CartItem).filter_by(cart_id=cart.id).delete()
