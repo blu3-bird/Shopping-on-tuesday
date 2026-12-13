@@ -130,6 +130,26 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `base.html`: the bug box had a second `<footer>`, which took the page footer styles and added a wide gap. It is now a small `.bug-footer`
   - `base.css`: styles for `.bug-footer` and `.bug-hint`
 
+## 2026-12-12
+- **Admin account on the live site:** the live database had no admin, so `/admin` could not be opened
+  - New `scripts/create_admin.py`: makes an admin from `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, or resets the password of the existing account. Needs 8 characters or more
+- **Stock moves with an order:** checkout made the order but never lowered `Product.stock`
+  - `app/customer/routes.py`: checkout now refuses an order when a cart line is above the stock, and takes the quantity off the shelf in the same commit
+  - `app/customer/routes.py`: `cart_add` refuses a sold-out product, and stops the cart at the stock. `cart_update` lowers the quantity to the stock and tells the buyer
+- **Limit on wrong logins:** five wrong tries in 15 minutes now block more tries for that address and name
+  - New `app/rate_limit.py`: in-memory count, no database table. A good login clears the count. It reads the visitor address from `X-Forwarded-For`
+  - `app/auth/routes.py`: the admin login and the customer login both use the limit
+  - New `tests/test_stock_and_login_limit.py` with 6 checks
+
+## 2026-12-12
+- **Product page rebuild:** the page put the notes and the seller data above "Add to cart", and showed the discount two times
+  - `app/models.py`: new `Product.gallery_images` keeps the primary image first, then the display order
+  - `app/templates/main/product_detail.html`: one order (name, price, stock, quantity, cart, links, delivery). One main button. Details, In the box and Delivery now fold open below the panel. The PIN box says it gives an estimate only and that we ship to every PIN code
+  - `app/static/css/product_detail.css`: new styles. The photo fills its column on a desktop screen. On a phone the fixed cart bar no longer covers the page foot
+  - `app/customer/routes.py`: `cart_add` takes the quantity from the page and still stops at the stock
+  - `app/templates/components/product_card.html`: the hover image uses the gallery order
+  - New `tests/test_product_gallery.py` with 5 checks; 2 more checks for the cart quantity
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
