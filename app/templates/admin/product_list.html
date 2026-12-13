@@ -28,6 +28,7 @@
                         <th>Category</th>
                         <th>Price</th>
                         <th>Stock</th>
+                        <th>Status</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -59,10 +60,22 @@
                                     <span class="stock-tag in-stock">{{ product.stock }}</span>
                                 {% endif %}
                             </td>
+                            <td>
+                                {% if product.is_published %}
+                                    <span class="stock-tag in-stock">Live</span>
+                                {% else %}
+                                    <span class="stock-tag low-stock">{{ product.status|capitalize }}</span>
+                                {% endif %}
+                            </td>
                             <td class="action-buttons">
                                 <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" 
                                    class="btn btn-small btn-edit">
                                     ✏️ Edit
+                                </a>
+                                <a href="{{ url_for('admin.preview_product', product_id=product.id) }}"
+                                   class="btn btn-small btn-edit"
+                                   target="_blank" rel="noopener">
+                                    👁 Preview
                                 </a>
                                 <form action="{{ url_for('admin.delete_product', product_id=product.id) }}" 
                                       method="POST" 
