@@ -33,6 +33,10 @@ def create_app(config_name='default'):
     migrate.init_app(app, db)
     csrf.init_app(app)
 
+    # Sessions in Redis when REDIS_URL is set; a cookie session otherwise.
+    from app.extensions import init_session
+    app.extensions['redis_session'] = init_session(app)
+
     login_manager.login_view = 'auth.login'
     login_manager.login_message = 'Please log in to access this page'
     # Send shoppers to the customer login, not the admin login.
@@ -106,6 +110,13 @@ def create_app(config_name='default'):
     @app.errorhandler(500)
     def internal_server_error(error):
         return render_template("errors/500.html"), 500
+
+    import redis as redis_lib
+
+    @app.errorhandler(redis_lib.RedisError)
+    def session_store_down(error):
+        """A dead session store is a short pause, not a crash."""
+        return render_template("errors/503.html"), 503
     
     
     @app.errorhandler(404)
