@@ -16,6 +16,7 @@ from app.main import main
 from flask import Response, current_app, make_response, render_template, url_for
 from app.constants import FEATURED_PRODUCTS_LIMIT, RELATED_PRODUCTS_LIMIT
 from app.models import Product
+from app.services.products import published_query
 from app.utils import get_recently_viewed, add_to_recently_viewed
 
 @main.route('/')
@@ -27,7 +28,7 @@ def index():
     on the homepage as featured or latest items.
     """
 
-    featured_products = Product.query.limit(FEATURED_PRODUCTS_LIMIT).all()
+    featured_products = published_query().limit(FEATURED_PRODUCTS_LIMIT).all()
 
     instagram_url = current_app.config["INSTAGRAM_URL"]
 
@@ -49,16 +50,17 @@ def products():
     Returns:
         Response: Rendered products listing HTML page with all products.
     """
-    all_products = Product.query.all()
+    all_products = published_query().all()
     return render_template ('main/products.html', products=all_products)
 
 
 @main.route('/products/<int:product_id>')
 def product_detail(product_id):
     
-    product = Product.query.get_or_404(product_id)
+    # A draft is not in the shop. The admin preview shows it instead.
+    product = published_query().filter(Product.id == product_id).first_or_404()
 
-    related_products = Product.query.filter(
+    related_products = published_query().filter(
         Product.category == product.category,
         Product.id != product.id
     ).limit(RELATED_PRODUCTS_LIMIT).all()
@@ -68,7 +70,7 @@ def product_detail(product_id):
     recently_viewed_ids = get_recently_viewed()
 
     if recently_viewed_ids:
-        recently_viewed_products = Product.query.filter(
+        recently_viewed_products = published_query().filter(
             Product.id.in_(recently_viewed_ids),
             Product.id != product.id
         ).all()
@@ -90,6 +92,40 @@ def product_detail(product_id):
 
     return response
 
+@main.route('/healthz')
+def healthz():
+    """Small check for the uptime pinger: the app, the database and Redis.
+
+    Returns 200 when all checks pass and 503 when one fails.
+    """
+
+    from flask import current_app, jsonify
+    from sqlalchemy import text
+
+    from app import db
+
+    checks = {}
+    ok = True
+
+    try:
+        db.session.execute(text('SELECT 1'))
+        checks['database'] = 'ok'
+    except Exception:
+        checks['database'] = 'down'
+        ok = False
+
+    client = current_app.extensions.get('redis_session')
+    if client is not None:
+        try:
+            client.ping()
+            checks['redis'] = 'ok'
+        except Exception:
+            checks['redis'] = 'down'
+            ok = False
+
+    return jsonify(status='ok' if ok else 'down', checks=checks), (200 if ok else 503)
+
+
 @main.route('/robots.txt')
 def robots():
     """Crawler rules: hide private areas, point to the sitemap."""
@@ -102,6 +138,7 @@ def robots():
         'Disallow: /checkout',
         'Disallow: /order',
         'Disallow: /orders',
+        'Disallow: /healthz',
         '',
         f'Sitemap: {sitemap_url}',
         '',
@@ -116,7 +153,7 @@ def sitemap():
         url_for('main.index', _external=True),
         url_for('main.products', _external=True),
     ]
-    for product in Product.query.order_by(Product.id).all():
+    for product in published_query().order_by(Product.id).all():
         urls.append(url_for('main.product_detail', product_id=product.id, _external=True))
 
     entries = [f'  <url><loc>{url}</loc></url>' for url in urls]
