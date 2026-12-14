@@ -150,6 +150,35 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `app/templates/components/product_card.html`: the hover image uses the gallery order
   - New `tests/test_product_gallery.py` with 5 checks; 2 more checks for the cart quantity
 
+## 2026-12-14
+- **Stock oversell guard:** checkout takes each unit off the shelf with one guarded `UPDATE`, so two buyers cannot both get the last unit
+  - `app/models.py`: new `StockMove` model, one row per stock change, unique on `ref` + `product_id`
+  - New `app/services/stock.py`: `take_stock()` (guarded take), `release_stock()` (gives units back, safe to call twice), `release_stale_orders()` (unpaid orders older than 48 hours)
+  - `app/customer/routes.py`: checkout takes stock and rolls back with a "sold out while you were paying" message when the shelf is short; admin cancel gives the units back once
+  - Migration `b7c1d2e3f4a5` (new `stock_move` table); new `tests/test_stock_ledger.py` with 6 checks
+- **Product admin:** drafts, one save path, and a preview page
+  - `app/models.py`: `Product.slug` (unique) and `Product.status` (default `published`, so old rows stay live); `is_published` property
+  - New `app/services/products.py`: `published_query()` (the only shop filter), `make_slug()`, `save_product()`
+  - `app/admin/routes.py`: add and edit call `save_product`; new `/admin/products/<id>/preview` page for drafts; `ProductForm.status` select; Status column and Preview link in the product list
+  - Shop, related products, recently viewed and `sitemap.xml` show published products only; drafts return 404 to shoppers
+  - Migration `c8d2e3f4a5b6` (`slug`, `status`, indexes); new `tests/test_product_publish.py` with 6 checks
+- **Redis sessions:** sessions move out of the cookie when `REDIS_URL` is set
+  - New `app/extensions.py`: `make_redis_client()` (1 s timeouts) and `init_session()` (Redis with `sot:sess:` prefix, cookie without `REDIS_URL`)
+  - `app/__init__.py`: `init_session(app)`, and a `redis.RedisError` handler that shows the new `errors/503.html` page
+  - `app/main/routes.py`: `/healthz` now reports the database and, when set, Redis
+  - `REDIS_URL` added to `.env.example`; new `tests/test_sessions.py` with 4 checks
+- **Migration chain fix:** `flask db upgrade` now works on an empty database
+  - New first revision `a1b2c3d4e5f6` makes the base tables; `0b46114fef21` now revises it
+  - Checked on an empty SQLite file: all 6 revisions apply, `flask db current` is the head, and `flask db check` reports no pending change
+- **Scheduled stale-order release:**
+  - New `app/cli.py`: `flask release-stale-orders` (48 hours by default, `--hours` to change)
+  - New `.github/workflows/release-stale-orders.yml`: runs it every hour
+- **Redis login limit:** the wrong-login count now lives in Redis when it is set, so it survives a restart and is shared by all workers
+  - `app/rate_limit.py`: uses the session Redis client (`sot:login:` keys); falls back to memory when Redis is missing or down
+  - `tests/conftest.py`: tests never read `REDIS_URL` from the developer's `.env`
+- **Nightly database backup:**
+  - New `.github/workflows/db-backup.yml`: a `pg_dump` of Neon at 01:11 IST, kept as an artifact for 30 days
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
