@@ -20,6 +20,7 @@ from flask_login import current_user, login_required
 from app.customer import customer
 from app.models import db, Product, Cart, CartItem, Order, OrderItem, Customer
 from app.permissions import admin_required
+from app.services.stock import release_stock, take_stock
 import uuid
 
 
@@ -216,9 +217,10 @@ def checkout():
             flash('Please fill in all fields', 'error')
             return render_template('customer/checkout.html', cart=cart, items=items)
 
-        # The shelf may have changed since the item went in the cart.
-        # Two buyers who click at the same moment can both pass this check;
-        # a small shop can fix one order by hand.
+        # The shelf may have changed since the item went in the cart. This
+        # check gives a clear message; take_stock() below is the real guard,
+        # so two buyers who click at the same moment cannot both get the last
+        # unit.
         short = [item.product.name for item in items if item.quantity > (item.product.stock or 0)]
         if short:
             flash('Not enough stock for: ' + ', '.join(short) + '. Please change the cart.', 'error')
@@ -239,7 +241,9 @@ def checkout():
         db.session.add(order)
         db.session.flush()
 
-        # Create order items from cart, and take the stock off the shelf
+        # Create order items from cart, and take the stock off the shelf.
+        # Each take is one guarded UPDATE, and it writes a StockMove row.
+        sale_ref = f'order:{order.id}:sale'
         for item in items:
             order_item = OrderItem(
                 order_id=order.id,
@@ -248,7 +252,16 @@ def checkout():
                 price=item.product.selling_price,
             )
             db.session.add(order_item)
-            item.product.stock -= item.quantity
+
+            if not take_stock(item.product_id, item.quantity, sale_ref):
+                # Another buyer took the last unit first. Drop this order.
+                name = item.product.name
+                db.session.rollback()
+                flash(
+                    f'{name} sold out while you were paying. Please check your cart.',
+                    'error',
+                )
+                return redirect(url_for('customer.cart'))
 
         # Clear cart
         db.session.query(CartItem).filter_by(cart_id=cart.id).delete()
@@ -321,9 +334,15 @@ def admin_update_order_status(order_id):
         flash('Invalid status', 'error')
         return redirect(url_for('customer.admin_order_detail', order_id=order_id))
 
+    was_cancelled = order.status == 'cancelled'
     order.status = new_status
     if new_status == 'paid':
         order.payment_status = 'paid'
+
+    # A cancelled order gives its units back to the shelf, one time only.
+    if new_status == 'cancelled' and not was_cancelled:
+        release_stock(order, reason='cancel')
+
     db.session.commit()
     flash(f'Order {order.order_number} status updated to {new_status}', 'success')
     return redirect(url_for('customer.admin_order_detail', order_id=order_id))

@@ -21,6 +21,7 @@ from app.models import Product , ProductImage
 from sqlalchemy.exc import DataError , OperationalError , IntegrityError,SQLAlchemyError
 from app.admin.forms import ProductForm
 from app.permissions import admin_required
+from app.services.products import save_product
 from app import db
 
 
@@ -79,43 +80,21 @@ def add_product():
     form = ProductForm()
 
     if form.validate_on_submit():
-
-        product = Product(
-            name = form.name.data,
-            description = form.description.data,
-            stock = form.stock.data,
-            image_url = form.image_url.data,
-            original_price = form.original_price.data,
-            discount_percentage = form.discount_percentage.data,
-            category = form.category.data,
-            price = form.price.data,
-            highlights = form.highlights.data
+        product = save_product(
+            form,
+            image_urls=request.form.getlist('image_urls[]'),
+            primary_index=request.form.get('primary_image', 0),
         )
 
-        db.session.add(product)
-        db.session.flush()
-
-        image_urls = request.form.getlist('image_urls[]')
-        primary_image_index = request.form.get('primary_image',0)
-
-        for index, url in enumerate(image_urls):
-            if url.strip():
-                image = ProductImage(
-                    product_id = product.id,
-                    image_url = url.strip(),
-                    is_primary =(str(index) == primary_image_index),
-                    display_order = index
-                )
-                db.session.add(image)
-
-        if not any(url.strip() for url in image_urls):
-            if form.image_url.data:
-                product.image_url = form.image_url.data
-        
-        db.session.commit()
-        flash(f'{product.name} is successfully added', 'success')
+        if product.is_published:
+            flash(f'{product.name} is successfully added', 'success')
+        else:
+            flash(f'{product.name} is saved as a draft. Publish it to show it in the shop.', 'success')
 
         return redirect(url_for('admin.products_list'))
+
+    # A new product starts as a draft.
+    form.status.data = 'draft'
     return render_template('admin/add_product.html', form=form)
 
 @admin.route('/edit-product/<int:product_id>', methods=['GET', 'POST'])
@@ -131,55 +110,18 @@ def edit_product(product_id):
     form = ProductForm()
 
     if form.validate_on_submit():
-        product.name = form.name.data
-        product.price = form.price.data
-        product.description = form.description.data
-        product.stock = form.stock.data
-        product.category = form.category.data
-        product.highlights = form.highlights.data
-        product.original_price = form.original_price.data
-        product.discount_percentage = form.discount_percentage.data
-
-        #handle image deletions
-        image_to_delete = request.form.getlist('delete_images[]')
-
-        for img_id in image_to_delete:
-                image = ProductImage.query.get(int(img_id))
-                if image and image.product_id == product.id:
-                    db.session.delete(image)
-
-        #adding new image
-        image_to_add = request.form.getlist('new_image_urls[]')
-        current_image_count = product.images.count()
-
-        for index, url in enumerate(image_to_add):
-            if url.strip():
-                image = ProductImage(
-                    is_primary = False,
-                    image_url = url.strip(),
-                    display_order = current_image_count + index,
-                    product_id = product.id
-                )
-                db.session.add(image)
-
-        #handles the primary image
-        primary_image_id = request.form.get('primary_image')
-        if primary_image_id:
-            for img in product.images:
-                img.is_primary=False
-            
-            primary_image = ProductImage.query.get(int(primary_image_id))
-            if primary_image and primary_image.product_id == product.id:
-                primary_image.is_primary = True
-
-        if form.image_url.data:
-            product.image_url = form.image_url.data
-        
-        db.session.commit()
+        save_product(
+            form,
+            product=product,
+            new_image_urls=request.form.getlist('new_image_urls[]'),
+            delete_image_ids=request.form.getlist('delete_images[]'),
+            primary_image_id=request.form.get('primary_image'),
+        )
         flash(f'Product {product.name} updated successfully,', 'success')
         return redirect(url_for('admin.products_list'))
-    
+
     #Pre-populate form
+    form.status.data = product.status
     form.name.data = product.name
     form.price.data = product.price
     form.description.data = product.description
@@ -197,6 +139,25 @@ def edit_product(product_id):
                            existing_images=existing_images,
                            form=form,
                            product=product)
+
+
+@admin.route('/products/<int:product_id>/preview')
+@admin_required
+@login_required
+def preview_product(product_id):
+    """Show a product on the real product page, draft or not.
+
+    The shop hides a draft. This page lets an admin look at it before it
+    goes live. Only an admin can open it.
+    """
+
+    product = Product.query.get_or_404(product_id)
+    return render_template(
+        'main/product_detail.html',
+        product=product,
+        related_products=[],
+        recently_viewed_products=[],
+    )
 
 
 

@@ -1,0 +1,51 @@
+name: DB backup
+
+# Nightly pg_dump of the Neon database. The dump is one compressed SQL file,
+# kept as a workflow artifact for 30 days.
+#
+# To restore: download the artifact, then run
+#   gunzip -c backup.sql.gz | psql "$DATABASE_URL"
+
+on:
+  schedule:
+    - cron: "41 19 * * *"   # 01:11 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    name: dump database
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Dump the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not set; no backup."
+            exit 0
+          fi
+          # SQLAlchemy URLs carry a driver suffix; pg_dump wants a plain URL.
+          url=$(printf '%s' "$DATABASE_URL" | sed 's|postgresql+psycopg2://|postgresql://|')
+          # The newest pg_dump reads older servers too.
+          docker run --rm -e PGURL="$url" postgres:18 \
+            bash -c 'set -euo pipefail; pg_dump --no-owner --no-privileges "$PGURL" | gzip' \
+            > backup.sql.gz
+          gzip -t backup.sql.gz
+          gunzip -c backup.sql.gz | head -5 | grep -q 'PostgreSQL database dump'
+          size=$(stat -c %s backup.sql.gz)
+          echo "Backup size: $size bytes"
+
+      - name: Keep the dump
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup.sql.gz
+          retention-days: 30

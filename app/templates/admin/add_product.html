@@ -109,6 +109,13 @@
                 {% endif %}
             </div>
 
+            <!-- Status: a draft stays out of the shop -->
+            <div class="form-group">
+                {{ form.status.label(class="form-label") }}
+                {{ form.status(class="form-input form-select") }}
+                <small class="form-hint">💡 Pick Published to put the product in the shop now</small>
+            </div>
+
             <!-- Description -->
             <div class="form-group">
                 {{ form.description.label(class="form-label") }}

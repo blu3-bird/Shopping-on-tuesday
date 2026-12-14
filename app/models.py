@@ -59,6 +59,11 @@ class Product(db.Model):
     last_synced = db.Column(db.DateTime)
     is_imported = db.Column(db.Boolean, default=False)
 
+    # Publishing: a draft stays out of the shop until an admin publishes it.
+    # `published` is the default, so an old row keeps showing.
+    slug = db.Column(db.String(120), unique=True, index=True)
+    status = db.Column(db.String(20), nullable=False, default='published', index=True)
+
     images = db.relationship('ProductImage',backref='product',lazy='dynamic',cascade='all, delete-orphan',order_by = 'ProductImage.display_order')
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -74,6 +79,11 @@ class Product(db.Model):
         """
         return f'<Product {self.name}>'
     
+    @property
+    def is_published(self):
+        """True when a shopper may see this product."""
+        return self.status == 'published'
+
     @property
     def has_discount(self):
         # discount activity (True/False)
@@ -180,6 +190,37 @@ class ProductImage(db.Model):
 
     def __repr__(self):
         return f'<Product Image {self.id} for product {self.product_id}>'
+
+class StockMove(db.Model):
+    """One change to the shelf count of a product.
+
+    The shelf count (`Product.stock`) is a running total. This table keeps
+    every step, so a number can always be explained: a sale, a cancel, an
+    expired order, a return or a hand edit.
+
+    `ref` names the cause, for example `order:12:sale`. One row per product
+    for each ref, so the same sale cannot be counted two times.
+    """
+
+    __tablename__ = 'stock_move'
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    delta = db.Column(db.Integer, nullable=False)
+    # sale, cancel, expired, return, manual
+    reason = db.Column(db.String(20), nullable=False)
+    ref = db.Column(db.String(60), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    product = db.relationship('Product', backref='stock_moves')
+
+    __table_args__ = (
+        db.UniqueConstraint('ref', 'product_id', name='uq_stock_move_ref_product'),
+    )
+
+    def __repr__(self):
+        return f'<StockMove {self.reason} {self.delta:+d} for {self.product_id}>'
+
 
 class Admin(db.Model,UserMixin):
     """

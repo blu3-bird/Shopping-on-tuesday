@@ -105,6 +105,12 @@ class ProductForm(FlaskForm):
         validators=[DataRequired(message='Category of product is required')],
     )
 
+    status = SelectField(
+        'Status',
+        choices=[('draft', 'Draft (not in the shop)'), ('published', 'Published (live)')],
+        default='draft',
+    )
+
     stock = IntegerField(
         'Stock',
         validators=[
