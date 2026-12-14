@@ -65,6 +65,10 @@ def create_app(config_name='default'):
     app.register_blueprint(auth, url_prefix='/auth')
     app.register_blueprint(customer)
 
+    # `flask release-stale-orders`, run by the Release stale orders workflow.
+    from app.cli import register_cli
+    register_cli(app)
+
     @app.template_filter('inr')
     def inr(value):
         """Format a price as ₹199, or ₹199.50 when it has paise."""
