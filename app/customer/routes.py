@@ -18,19 +18,16 @@ Routes:
 from flask import render_template, redirect, url_for, flash, request, session, abort
 from flask_login import current_user, login_required
 from app.customer import customer
-from app.models import db, Product, Cart, CartItem, Order, OrderItem, Customer
+from app.models import db, Product, Cart, CartItem, Order, OrderItem
 from app.permissions import admin_required
 from app.services.stock import release_stock, take_stock
 import uuid
 
 
 def _get_customer_id():
-    """Extract numeric customer ID from current_user.id (prefixed as 'customer_<id>')."""
+    """Numeric id of the logged-in user, or None for a guest."""
     if current_user.is_authenticated:
-        uid = current_user.id
-        if isinstance(uid, str) and uid.startswith('customer_'):
-            return int(uid.split('_')[1])
-        return int(uid)
+        return int(current_user.id)
     return None
 
 
