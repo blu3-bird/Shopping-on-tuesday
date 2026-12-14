@@ -162,6 +162,30 @@ def test_admin_without_a_code_must_set_it_up_first(app, client):
     assert b"Dashboard" in response.data or b"dashboard" in response.data
 
 
+def test_five_wrong_codes_stop_the_second_step(client):
+    from app.rate_limit import clear_all
+
+    clear_all()
+    client.post("/auth/login", data={"username": "admin", "password": "adminpass"})
+
+    for _ in range(5):
+        client.post("/auth/totp", data={"code": "000000"})
+
+    response = client.post("/auth/totp", data={"code": "000000"}, follow_redirects=True)
+    assert b"Too many wrong tries" in response.data
+    clear_all()
+
+
+def test_login_by_email_ignores_the_case(client):
+    response = client.post(
+        "/auth/customer/login",
+        data={"username": "BUYER@Example.com", "password": "buyerpass"},
+        follow_redirects=True,
+    )
+
+    assert b"Welcome Back buyer!" in response.data
+
+
 def test_customer_stays_a_customer(app, client):
     client.post(
         "/auth/customer/login", data={"username": "buyer", "password": "buyerpass"}
