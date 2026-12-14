@@ -1,8 +1,14 @@
 """Shared fixtures: a test app on an in-memory SQLite database."""
 
-import pytest
+import os
 
-from app import create_app, db
+# A developer's .env may hold a real REDIS_URL. Tests must not reach it.
+# An empty value wins over .env, because dotenv never replaces a set key.
+os.environ["REDIS_URL"] = ""
+
+import pytest  # noqa: E402 - after the env fix on purpose
+
+from app import create_app, db  # noqa: E402
 from app.models import Admin, Customer, Product
 
 PRODUCTS = [
