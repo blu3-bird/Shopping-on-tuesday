@@ -169,13 +169,23 @@ def totp_login():
 
     form = TotpForm()
     if form.validate_on_submit():
+        ip = client_ip()
+        key = 'totp:' + user.username
+
+        blocked = _too_many_tries(ip, key)
+        if blocked:
+            flash(blocked, 'error')
+            return redirect(url_for('auth.login'))
+
         if totp.verify(user.totp_secret, form.code.data):
+            clear_failures(ip, key)
             remember = session.pop('totp_remember', False)
             session.pop('totp_user_id', None)
             login_user(user, remember=remember)
             flash(f'Welcome Back {user.username}!', 'success')
             next_page = _safe_next_url(request.args.get('next'))
             return redirect(next_page or url_for(ROUTE_ADMIN_DASHBOARD))
+        record_failure(ip, key)
         flash('Wrong code. Try again.', 'error')
 
     return render_template('auth/totp_login.html', form=form)
@@ -229,13 +239,14 @@ def customer_register():
             flash('Username Already Taken', 'error')
             return render_template('auth/customer_register.html', form=form)
 
-        if User.query.filter_by(email=form.email.data).first():
+        email = form.email.data.strip().lower()
+        if User.query.filter(db.func.lower(User.email) == email).first():
             flash('Email Address Already Registered', 'error')
             return render_template('auth/customer_register.html', form=form)
 
         new_user = User(
             username=form.username.data,
-            email=form.email.data,
+            email=form.email.data.strip().lower(),
             role=User.ROLE_CUSTOMER,
         )
         new_user.set_password(form.password.data)
@@ -275,7 +286,10 @@ def customer_login():
 
         customer = User.query.filter_by(role=User.ROLE_CUSTOMER, username=username).first()
         if not customer:
-            customer = User.query.filter_by(role=User.ROLE_CUSTOMER, email=username).first()
+            customer = User.query.filter(
+                User.role == User.ROLE_CUSTOMER,
+                db.func.lower(User.email) == username.strip().lower(),
+            ).first()
 
         if customer is None or not customer.check_password(form.password.data):
             record_failure(ip, username)
