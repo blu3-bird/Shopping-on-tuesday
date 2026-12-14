@@ -44,14 +44,20 @@ def create_app(config_name='default'):
 
     @login_manager.user_loader
     def load_user(user_id):
-        """Load user by prefixed ID (admin_<id> or customer_<id>)."""
-        from app.models import Admin, Customer
+        """Load the user from `user_<id>_<password tag>`.
 
-        if user_id.startswith('admin_'):
-            return Admin.query.get(int(user_id.split('_')[1]))
-        elif user_id.startswith('customer_'):
-            return Customer.query.get(int(user_id.split('_')[1]))
-        return None
+        A changed password gives a new tag, so old sessions return None here
+        and the user is logged out.
+        """
+        from app.models import User, password_tag
+
+        parts = (user_id or '').split('_')
+        if len(parts) != 3 or parts[0] != 'user' or not parts[1].isdigit():
+            return None
+        user = db.session.get(User, int(parts[1]))
+        if user is None or parts[2] != password_tag(user.password_hash):
+            return None
+        return user
 
     
     from app.main import main
