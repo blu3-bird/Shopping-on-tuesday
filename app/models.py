@@ -9,6 +9,7 @@ handling for created and updated records.
 """
 
 #app/models
+import hashlib
 from app import db
 from datetime import datetime
 from flask_login import UserMixin
@@ -222,146 +223,60 @@ class StockMove(db.Model):
         return f'<StockMove {self.reason} {self.delta:+d} for {self.product_id}>'
 
 
-class Admin(db.Model,UserMixin):
+def password_tag(password_hash):
+    """Short tag that changes when the password changes.
+
+    The login id carries this tag. After a password reset the tag changes,
+    so every old session fails the user loader and is logged out.
     """
-    Represents an admin user with authentication capabilities.
+    if not password_hash:
+        return '0'
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:8]
 
-    Stores login and identity information for administrator accounts,
-    including username, email, and hashed password. Provides helper methods
-    for setting and verifying passwords.
 
-    Attributes:
-        id (int): Primary key identifier for the admin user.
-        username (str): Unique username for login. Cannot be null.
-        email (str): Unique admin email address. Cannot be null.
-        password_hash (str): Hashed representation of the admin's password.
-        created_at (datetime): Timestamp when the admin account was created.
+class User(db.Model, UserMixin):
+    """One account for a customer or an admin. The role tells them apart.
 
-    Methods:
-        set_password(password): Generates and stores the hashed password.
-        check_password(password): Validates a password against the stored hash.
-
-    Returns:
-        Admin: An instance representing an admin user record.
+    `role` is `customer` or `admin`; `is_admin` checks it. `email_verified_at`
+    is set by the verification link or a password reset link. `totp_secret`
+    is the shared key for the 6-digit admin login code, and `totp_enabled_at`
+    says the admin confirmed it once.
     """
-    __tablename__ = 'admin'
+    __tablename__ = 'users'
 
-    # Used by app.permissions.admin_required to tell the two user types apart.
-    is_admin = True
+    ROLE_CUSTOMER = 'customer'
+    ROLE_ADMIN = 'admin'
 
     id = db.Column(db.Integer, primary_key=True)
-
-    username= db.Column(db.String, unique=True, nullable=False)
-    email = db.Column(db.String(80), unique=True, nullable=False)
-
-    password_hash = db.Column(db.String(200))
-
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    def set_password(self,password):
-        """
-        Hash and store the provided password.
-
-        Args:
-            password (str): Plain text password to be hashed.
-        """
-        self.password_hash = generate_password_hash(password)
-
-    def check_password(self,password):
-        """
-        Verify the provided password against the stored hash.
-
-        Args:
-            password (str): Plain text password to validate.
-
-        Returns:
-            bool: True if the password is correct, False otherwise.
-        """
-        return check_password_hash(self.password_hash,password)
-    
-    def get_id(self):
-        """Return a prefixed ID for Flask-Login to avoid ID collisions."""
-        return f'admin_{self.id}'
-
-    def __repr__(self):
-        """
-        Return a string representation of the admin user.
-
-        Returns:
-            str: Human-readable representation of the Admin instance.
-        """
-        return f'<Admin {self.username}>'
-
-
-class Customer(db.Model, UserMixin):
-    """
-    Represents a customer user with authentication capabilities.
-
-    Stores login and identity information for customer accounts,
-    including username, email, and hashed password. Provides helper methods
-    for setting and verifying passwords.
-
-    Attributes:
-        id (int): Primary key identifier for the customer user.
-        username (str): Unique username for login. Cannot be null.
-        email (str): Unique customer email address. Cannot be null.
-        password_hash (str): Hashed representation of the customer's password.
-        created_at (datetime): Timestamp when the customer account was created.
-
-    Methods:
-        set_password(password): Generates and stores the hashed password.
-        check_password(password): Validates a password against the stored hash.
-
-    Returns:
-        Customer: An instance representing a customer user record.
-    """
-    __tablename__ = 'customer'
-
-    # A customer must never pass app.permissions.admin_required.
-    is_admin = False
-
-    id = db.Column(db.Integer, primary_key=True)
-
     username = db.Column(db.String, unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-
     password_hash = db.Column(db.String(200))
-
+    role = db.Column(db.String(20), nullable=False, default=ROLE_CUSTOMER)
+    email_verified_at = db.Column(db.DateTime)
+    totp_secret = db.Column(db.String(64))
+    totp_enabled_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    def set_password(self, password):
-        """
-        Hash and store the provided password.
+    @property
+    def is_admin(self):
+        return self.role == self.ROLE_ADMIN
 
-        Args:
-            password (str): Plain text password to be hashed.
-        """
+    @property
+    def is_verified(self):
+        return self.email_verified_at is not None
+
+    def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """
-        Verify the provided password against the stored hash.
-
-        Args:
-            password (str): Plain text password to validate.
-
-        Returns:
-            bool: True if the password is correct, False otherwise.
-        """
         return check_password_hash(self.password_hash, password)
 
     def get_id(self):
-        """Return a prefixed ID for Flask-Login to avoid ID collisions."""
-        return f'customer_{self.id}'
+        """Login id: `user_<id>_<password tag>`."""
+        return f'user_{self.id}_{password_tag(self.password_hash)}'
 
     def __repr__(self):
-        """
-        Return a string representation of the customer user.
-
-        Returns:
-            str: Human-readable representation of the Customer instance.
-        """
-        return f'<Customer {self.username}>'
+        return f'<User {self.username} ({self.role})>'
 
 
 class Cart(db.Model):
@@ -381,7 +296,7 @@ class Cart(db.Model):
     __tablename__ = 'cart'
 
     id = db.Column(db.Integer, primary_key=True)
-    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     session_id = db.Column(db.String(100), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -459,7 +374,7 @@ class Order(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     order_number = db.Column(db.String(20), unique=True, nullable=False)
-    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     customer_name = db.Column(db.String(100), nullable=False)
     customer_email = db.Column(db.String(100), nullable=False)
     customer_phone = db.Column(db.String(20), nullable=False)

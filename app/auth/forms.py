@@ -87,6 +87,44 @@ class CustomerRegisterForm(FlaskForm):
     submit = SubmitField('Create Account')
 
 
+class ForgotPasswordForm(FlaskForm):
+    """Ask for a password reset link by email address."""
+
+    email = EmailField('Email Address', validators=[
+        DataRequired(message='Email is required!'),
+        Length(max=120, message='Email must be less than 120 characters.')
+    ])
+
+    submit = SubmitField('Send Reset Link')
+
+
+class ResetPasswordForm(FlaskForm):
+    """Choose a new password from the reset link."""
+
+    password = PasswordField('New Password', validators=[
+        DataRequired(message='Password is required!'),
+        Length(min=6, max=50, message='Password must be between 6 and 50 characters.')
+    ])
+
+    confirm_password = PasswordField('Confirm New Password', validators=[
+        DataRequired(message='Please confirm your password!'),
+        EqualTo('password', message='Passwords do not match.')
+    ])
+
+    submit = SubmitField('Change Password')
+
+
+class TotpForm(FlaskForm):
+    """The 6-digit code from the authenticator app."""
+
+    code = StringField('6-digit code', validators=[
+        DataRequired(message='The code is required!'),
+        Length(min=6, max=6, message='The code has 6 digits.')
+    ], render_kw={'placeholder': '123456', 'autocomplete': 'one-time-code', 'inputmode': 'numeric'})
+
+    submit = SubmitField('Check Code')
+
+
 class CustomerLoginForm(FlaskForm):
     """
     Form used for customer login.

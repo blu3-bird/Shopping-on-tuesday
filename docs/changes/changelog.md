@@ -176,6 +176,20 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Redis login limit:** the wrong-login count now lives in Redis when it is set, so it survives a restart and is shared by all workers
   - `app/rate_limit.py`: uses the session Redis client (`sot:login:` keys); falls back to memory when Redis is missing or down
   - `tests/conftest.py`: tests never read `REDIS_URL` from the developer's `.env`
+- **One users table:** admins and customers now share the `users` table with a `role` column
+  - `app/models.py`: new `User` model (`role`, `email_verified_at`, `totp_secret`, `totp_enabled_at`); `Admin` and `Customer` are gone; carts and orders point at `users.id`
+  - Migration `d1e4f5a6b7c8`: renames `customer` to `users`, so carts and orders keep their links, and copies admin rows in with new ids; old rows count as verified
+  - Login id is `user_<id>_<password tag>`, so a password change logs that user out on every device
+  - `scripts/create_admin.py` makes an admin `User`; `app/templates/base.html` checks `current_user.is_admin`
+- **Email verification and password reset:** signed links, valid 48 hours and 30 minutes
+  - New `app/services/mail.py`: plain-text email over SMTP; without `SMTP_HOST` the link goes to the app log
+  - `app/auth/routes.py`: new `/verify/<token>`, `/forgot-password` and `/reset-password/<token>`; a new account must verify its email before the first login, and a login with an unverified address sends a fresh link
+  - New templates `forgot_password.html`, `reset_password.html`; link added to both login pages; `SMTP_*` lines added to `.env.example`
+- **Admin login code (TOTP):** 6-digit codes from any authenticator app, standard library only
+  - New `app/services/totp.py` (`code()`, `verify()`, `new_secret()`), checked against the RFC 6238 test vectors
+  - `app/auth/routes.py`: `/auth/totp` is the second login step, `/auth/totp/setup` shows the key and turns the code on
+  - `app/permissions.py`: the admin pages stay closed until the code is on
+  - New `tests/test_auth_users.py` with 6 checks; the admin fixture in `tests/conftest.py` now passes the code
 - **Nightly database backup:**
   - New `.github/workflows/db-backup.yml`: a `pg_dump` of Neon at 01:11 IST, kept as an artifact for 30 days
 

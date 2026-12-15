@@ -24,6 +24,9 @@ def admin_required(view):
         if not current_user.is_admin:
             flash("Admin access only", "error")
             return redirect(url_for("main.index"))
+        # An admin must turn on the login code before the pages open.
+        if not current_user.totp_enabled_at:
+            return redirect(url_for("auth.totp_setup"))
         return view(*args, **kwargs)
 
     return wrapped

@@ -1,6 +1,7 @@
 """Shared fixtures: a test app on an in-memory SQLite database."""
 
 import os
+from datetime import datetime
 
 # A developer's .env may hold a real REDIS_URL. Tests must not reach it.
 # An empty value wins over .env, because dotenv never replaces a set key.
@@ -9,7 +10,11 @@ os.environ["REDIS_URL"] = ""
 import pytest  # noqa: E402 - after the env fix on purpose
 
 from app import create_app, db  # noqa: E402
-from app.models import Admin, Customer, Product
+from app.models import Product, User  # noqa: E402
+from app.services import totp  # noqa: E402
+
+# Fixed key for the seeded admin, so a test can make its login code.
+ADMIN_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
 PRODUCTS = [
     {
@@ -78,9 +83,21 @@ def app():
         for fields in PRODUCTS:
             db.session.add(Product(**fields))
 
-        admin = Admin(username="admin", email="admin@example.com")
+        admin = User(
+            username="admin",
+            email="admin@example.com",
+            role=User.ROLE_ADMIN,
+            email_verified_at=datetime.utcnow(),
+            totp_secret=ADMIN_TOTP_SECRET,
+            totp_enabled_at=datetime.utcnow(),
+        )
         admin.set_password("adminpass")
-        customer = Customer(username="buyer", email="buyer@example.com")
+        customer = User(
+            username="buyer",
+            email="buyer@example.com",
+            role=User.ROLE_CUSTOMER,
+            email_verified_at=datetime.utcnow(),
+        )
         customer.set_password("buyerpass")
         db.session.add_all([admin, customer])
         db.session.commit()
@@ -101,10 +118,17 @@ def auth(client):
     """Log in as the seeded admin."""
 
     def login(username="admin", password="adminpass"):
-        return client.post(
+        step = client.post(
             "/auth/login",
             data={"username": username, "password": password},
-            follow_redirects=True,
+            follow_redirects=False,
         )
+        if step.headers.get("Location", "").endswith("/auth/totp"):
+            return client.post(
+                "/auth/totp",
+                data={"code": totp.code(ADMIN_TOTP_SECRET)},
+                follow_redirects=True,
+            )
+        return client.get(step.headers["Location"], follow_redirects=True)
 
     return login

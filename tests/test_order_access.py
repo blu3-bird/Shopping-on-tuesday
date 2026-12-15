@@ -1,7 +1,9 @@
 """Tests that /order/<id> only shows an order to the right person."""
 
 from app import db
-from app.models import Customer, Order
+from datetime import datetime
+
+from app.models import Order, User
 
 
 def _make_order(customer_id=None, name="Other Buyer"):
@@ -57,7 +59,7 @@ def test_guest_cannot_open_a_guessed_order_number(app, client):
 
 def test_guest_cannot_open_an_order_for_a_logged_in_customer(app, client):
     with app.app_context():
-        customer = Customer(username="owner", email="owner@example.com")
+        customer = User(username="owner", email="owner@example.com", email_verified_at=datetime.utcnow())
         customer.set_password("ownerpass")
         db.session.add(customer)
         db.session.flush()
@@ -71,7 +73,7 @@ def test_guest_cannot_open_an_order_for_a_logged_in_customer(app, client):
 
 def test_customer_can_open_their_own_order(app, client):
     with app.app_context():
-        buyer = Customer.query.filter_by(username="buyer").one()
+        buyer = User.query.filter_by(username="buyer").one()
         order_id = _make_order(customer_id=buyer.id, name="Buyer")
 
     client.post(
@@ -86,7 +88,7 @@ def test_customer_can_open_their_own_order(app, client):
 
 def test_customer_cannot_open_another_customers_order(app, client):
     with app.app_context():
-        other = Customer(username="other", email="other2@example.com")
+        other = User(username="other", email="other2@example.com", email_verified_at=datetime.utcnow())
         other.set_password("otherpass")
         db.session.add(other)
         db.session.flush()

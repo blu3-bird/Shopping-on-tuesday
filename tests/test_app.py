@@ -1,7 +1,7 @@
 """Route and business-flow tests for the Tuesday Drop storefront."""
 
 from app import db
-from app.models import Cart, CartItem, Customer, Order
+from app.models import Cart, CartItem, Order, User
 
 
 def test_home_page_has_drop_hero_and_ticker(client):
@@ -142,9 +142,10 @@ def test_customer_registration_creates_account(app, client):
 
     assert response.status_code == 200
     with app.app_context():
-        customer = Customer.query.filter_by(username="newbuyer").first()
+        customer = User.query.filter_by(username="newbuyer").first()
         assert customer is not None
         assert customer.check_password("secret123")
+        assert not customer.is_verified
 
 
 def test_logged_in_customer_uses_own_cart(app, client):
@@ -155,6 +156,6 @@ def test_logged_in_customer_uses_own_cart(app, client):
     client.post("/cart/add/1")
 
     with app.app_context():
-        customer = Customer.query.filter_by(username="buyer").one()
+        customer = User.query.filter_by(username="buyer").one()
         cart = Cart.query.filter_by(customer_id=customer.id).one()
         assert cart.item_count == 1

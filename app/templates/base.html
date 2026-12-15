@@ -60,7 +60,7 @@
                     <li><a class="nav-link {{ 'is-active' if request.endpoint == 'customer.orders' }}"
                             href="{{ url_for('customer.orders') }}">Orders</a></li>
 
-                    {% if current_user.get_id().startswith('admin_') %}
+                    {% if current_user.is_admin %}
                         <li><a class="nav-link {{ 'is-active' if request.endpoint and request.endpoint.startswith('admin.') }}"
                                 href="{{ url_for('admin.dashboard') }}">Admin</a></li>
                         <li><a href="{{ url_for('auth.logout') }}">Logout ({{ current_user.username }})</a></li>

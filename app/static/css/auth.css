@@ -38,6 +38,20 @@
 
 .auth-form .btn { width: 100%; }
 
+.auth-steps {
+  margin: 0 0 16px 18px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.auth-steps code.totp-secret {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 0.95em;
+  word-break: break-all;
+  letter-spacing: 1px;
+}
+
 .auth-footer {
     margin-top: 0;
     padding: 16px 20px;

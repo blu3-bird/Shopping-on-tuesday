@@ -2,16 +2,24 @@
 
 from urllib.parse import urlsplit
 
+from app.services import totp
+from tests.conftest import ADMIN_TOTP_SECRET
+
 
 def _path(response):
     return urlsplit(response.headers["Location"]).path
 
 
 def _login_admin(client, query=""):
-    return client.post(
+    step = client.post(
         f"/auth/login{query}",
         data={"username": "admin", "password": "adminpass"},
     )
+    if step.headers.get("Location", "").startswith("/auth/totp"):
+        return client.post(
+            step.headers["Location"], data={"code": totp.code(ADMIN_TOTP_SECRET)}
+        )
+    return step
 
 
 def _login_customer(client, query=""):

@@ -16,6 +16,7 @@ the live site). If `.env` already holds it, nothing more is needed.
 
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -32,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy.exc import OperationalError  # noqa: E402
 
 from app import create_app, db  # noqa: E402 - needs the env loaded first
-from app.models import Admin  # noqa: E402
+from app.models import User  # noqa: E402
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -66,13 +67,13 @@ def main() -> int:
 
     with app.app_context():
         try:
-            admin = Admin.query.filter_by(username=username).first()
+            admin = User.query.filter_by(username=username, role=User.ROLE_ADMIN).first()
         except OperationalError:
             print('The database has no tables yet. Run scripts/init_db.py first.')
             return 1
 
         if admin is None:
-            admin = Admin.query.filter_by(email=email).first()
+            admin = User.query.filter_by(email=email, role=User.ROLE_ADMIN).first()
 
         if admin is not None:
             admin.username = username
@@ -82,11 +83,14 @@ def main() -> int:
             print(f"Admin '{username}' already existed. The name, email and password are updated.")
             return 0
 
-        admin = Admin(username=username, email=email)
+        admin = User(username=username, email=email, role=User.ROLE_ADMIN)
         admin.set_password(password)
+        # The script proves the address; the first login still asks for the code.
+        admin.email_verified_at = datetime.utcnow()
         db.session.add(admin)
         db.session.commit()
         print(f"Admin '{username}' ({email}) is ready. Log in at /auth/login.")
+        print('The first login asks you to turn on the 6-digit code.')
         return 0
 
 
