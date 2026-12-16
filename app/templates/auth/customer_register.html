@@ -39,7 +39,7 @@
 
                 <div class="form-group">
                     {{ form.password.label(class="form-label") }}
-                    {{ form.password(class="form-input", placeholder="Create a password") }}
+                    {{ form.password(class="form-input", placeholder="Letter, number and @") }}
                     {% if form.password.errors %}
                         {% for error in form.password.errors %}
                             <span class="error-text">{{ error }}</span>
