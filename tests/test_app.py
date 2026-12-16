@@ -134,8 +134,8 @@ def test_customer_registration_creates_account(app, client):
         data={
             "username": "newbuyer",
             "email": "new@example.com",
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "secret1@3",
+            "confirm_password": "secret1@3",
         },
         follow_redirects=True,
     )
@@ -144,7 +144,7 @@ def test_customer_registration_creates_account(app, client):
     with app.app_context():
         customer = User.query.filter_by(username="newbuyer").first()
         assert customer is not None
-        assert customer.check_password("secret123")
+        assert customer.check_password("secret1@3")
         assert not customer.is_verified
 
 
