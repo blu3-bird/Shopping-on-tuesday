@@ -154,6 +154,11 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Release stale orders workflow fixed:** the job installs from `pyproject.toml` now, so `redis` and the other imports are present
   - `.github/workflows/release-stale-orders.yml`: `poetry install --no-root --only main` and `poetry run flask release-stale-orders`; `checkout@v5`, `setup-python@v6`
   - The Neon database was three migrations behind (`df3204e44ec5`); `flask db upgrade` brought it to `d1e4f5a6b7c8`, and the Render deploy of `main` now runs
+- **Signup mail and password rules:**
+  - `app/auth/forms.py`: new `strong_password` check. Signup and password reset need a letter, a number and `@`
+  - `app/auth/routes.py`: after signup, and after a login with an unverified email, the app goes to `/auth/customer/check-email` and says if the mail failed, not to the "Welcome Back" login page
+  - New `app/templates/auth/check_email.html`; `scripts/create_admin.py` uses the same password rule
+  - The `SMTP_*` values were added to Render, so the live site sends real mail
 
 ## 2026-12-14
 - **Stock oversell guard:** checkout takes each unit off the shelf with one guarded `UPDATE`, so two buyers cannot both get the last unit
