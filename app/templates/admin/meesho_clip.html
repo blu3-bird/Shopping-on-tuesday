@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}📥 Clip from Meesho - Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="admin-list-header">
+        <h1>📥 Clip from Meesho</h1>
+        <div class="admin-list-actions">
+            <a href="{{ url_for('admin.meesho_list') }}" class="btn btn-outline">← Meesho Products</a>
+        </div>
+    </div>
+
+    <div id="meesho-clip"
+         data-save-url="{{ url_for('admin.meesho_clip') }}"
+         data-list-url="{{ url_for('admin.meesho_list') }}"
+         data-csrf="{{ csrf_token() }}">
+
+        <div class="alert alert-error" id="clip-error" hidden></div>
+
+        <div id="clip-preview" hidden>
+            <div class="admin-form">
+                <div class="form-group">
+                    <img id="clip-image" alt="Product image" width="160" style="border-radius: 8px;" hidden>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <p id="clip-title"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Meesho SKU</label>
+                    <p id="clip-sku"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Brand</label>
+                    <p id="clip-brand"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Meesho Price</label>
+                    <p id="clip-price"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rating</label>
+                    <p id="clip-rating"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reviews</label>
+                    <p id="clip-reviews"></p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Meesho Link</label>
+                    <p id="clip-url" style="word-break: break-all;"></p>
+                </div>
+                <details>
+                    <summary>All Meesho metadata</summary>
+                    <pre id="clip-details" style="white-space: pre-wrap; word-break: break-word;"></pre>
+                </details>
+                <div class="form-group">
+                    <button type="button" id="clip-save" class="btn btn-primary" disabled>Save to Meesho List</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/meesho_clip.js') }}"></script>
+{% endblock %}
