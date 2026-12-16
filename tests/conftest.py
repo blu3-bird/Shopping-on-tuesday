@@ -3,9 +3,10 @@
 import os
 from datetime import datetime
 
-# A developer's .env may hold a real REDIS_URL. Tests must not reach it.
+# A developer's .env may hold a real REDIS_URL or SMTP_HOST. Tests must not reach them.
 # An empty value wins over .env, because dotenv never replaces a set key.
 os.environ["REDIS_URL"] = ""
+os.environ["SMTP_HOST"] = ""
 
 import pytest  # noqa: E402 - after the env fix on purpose
 
