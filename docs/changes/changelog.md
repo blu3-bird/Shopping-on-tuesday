@@ -158,7 +158,7 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `app/auth/forms.py`: new `strong_password` check. Signup and password reset need a letter, a number and `@`
   - `app/auth/routes.py`: after signup, and after a login with an unverified email, the app goes to `/auth/customer/check-email` and says if the mail failed, not to the "Welcome Back" login page
   - New `app/templates/auth/check_email.html`; `scripts/create_admin.py` uses the same password rule
-  - The `SMTP_*` values were added to Render, so the live site sends real mail
+  - The `SMTP_*` values were added to Render, with port 2525: Render free web services block SMTP ports 25, 465 and 587
 
 ## 2026-12-14
 - **Stock oversell guard:** checkout takes each unit off the shelf with one guarded `UPDATE`, so two buyers cannot both get the last unit
