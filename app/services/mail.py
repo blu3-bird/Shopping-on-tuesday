@@ -4,6 +4,9 @@ Reads SMTP settings from the environment:
 
     SMTP_HOST, SMTP_PORT (587 default), SMTP_USER, SMTP_PASS, SMTP_FROM
 
+    Render free web services block ports 25, 465 and 587. Use port 2525 there;
+    Brevo's relay supports it with STARTTLS.
+
 Without SMTP_HOST the message goes to the app log, so local work needs no
 email account. Set the same five values on Render to send real mail.
 """
