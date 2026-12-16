@@ -150,6 +150,11 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
   - `app/templates/components/product_card.html`: the hover image uses the gallery order
   - New `tests/test_product_gallery.py` with 5 checks; 2 more checks for the cart quantity
 
+## 2026-12-16
+- **Release stale orders workflow fixed:** the job installs from `pyproject.toml` now, so `redis` and the other imports are present
+  - `.github/workflows/release-stale-orders.yml`: `poetry install --no-root --only main` and `poetry run flask release-stale-orders`; `checkout@v5`, `setup-python@v6`
+  - The Neon database was three migrations behind (`df3204e44ec5`); `flask db upgrade` brought it to `d1e4f5a6b7c8`, and the Render deploy of `main` now runs
+
 ## 2026-12-14
 - **Stock oversell guard:** checkout takes each unit off the shelf with one guarded `UPDATE`, so two buyers cannot both get the last unit
   - `app/models.py`: new `StockMove` model, one row per stock change, unique on `ref` + `product_id`
