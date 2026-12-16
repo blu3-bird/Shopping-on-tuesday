@@ -203,6 +203,12 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Nightly database backup:**
   - New `.github/workflows/db-backup.yml`: a `pg_dump` of Neon at 01:11 IST, kept as an artifact for 30 days
 
+## 2026-12-16 — Meesho dropshipping pipeline
+- **Staging table:** new `meesho_product` model and migration `e2f3a4b5c6d7`; one row per Meesho SKU, with images and all page metadata in JSON
+- **Clipper:** `app/services/meesho.py` checks and saves clips, maps categories, and posts rows as draft products with markup
+- **Bookmarklet and clip page:** `/admin/meesho/clip` reads the page data from the link fragment and saves the product; the `Clip to Shop` link is on the list page
+- **List and post:** `/admin/meesho` lists clipped products; tick rows and post them as drafts; a re-clip updates the same SKU
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
