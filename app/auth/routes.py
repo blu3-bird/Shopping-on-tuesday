@@ -6,6 +6,7 @@ Routes:
     - /totp: Second step of admin login.
     - /totp/setup: Turn on the admin login code.
     - /customer/register: Create an account, then verify the email.
+    - /customer/check-email: Tell the visitor to open the verification link.
     - /customer/login: Customer login by username or email.
     - /customer/logout: Customer logout.
     - /verify/<token>: Open the link from the verification email.
@@ -93,8 +94,9 @@ def _read_token(kind, token, max_age):
 
 
 def _send_verification_link(user):
+    """Send a fresh verification link. Return True when the mail went out."""
     link = url_for('auth.verify_email', token=_make_token('verify', user), _external=True)
-    send_email(
+    return send_email(
         user.email,
         'Verify your email address',
         f'Hello {user.username},\n\n'
@@ -254,16 +256,22 @@ def customer_register():
         db.session.add(new_user)
         db.session.commit()
 
-        _send_verification_link(new_user)
-
-        flash(
-            f'Account "{new_user.username}" created. '
-            'Check your email and open the link to finish.',
-            'success',
-        )
-        return redirect(url_for('auth.customer_login'))
+        sent = _send_verification_link(new_user)
+        session['verify_email'] = new_user.email
+        session['verify_sent'] = bool(sent)
+        return redirect(url_for('auth.check_email'))
 
     return render_template('auth/customer_register.html', form=form)
+
+
+@auth.route('/customer/check-email')
+def check_email():
+    """Tell the visitor to open the link we sent, or that the mail failed."""
+    email = session.pop('verify_email', None)
+    sent = session.pop('verify_sent', False)
+    if not email:
+        return redirect(url_for('auth.customer_login'))
+    return render_template('auth/check_email.html', email=email, sent=sent)
 
 
 @auth.route('/customer/login', methods=['GET', 'POST'])
@@ -297,9 +305,10 @@ def customer_login():
             return redirect(url_for('auth.customer_login'))
 
         if not customer.is_verified:
-            _send_verification_link(customer)
-            flash('Verify your email first. We sent a new link to your email.', 'error')
-            return redirect(url_for('auth.customer_login'))
+            sent = _send_verification_link(customer)
+            session['verify_email'] = customer.email
+            session['verify_sent'] = bool(sent)
+            return redirect(url_for('auth.check_email'))
 
         clear_failures(ip, username)
         login_user(customer, remember=form.remember_me.data)

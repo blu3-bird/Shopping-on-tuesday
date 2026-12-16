@@ -8,7 +8,14 @@ These forms ensure secure and consistent authentication handling for admin users
 
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, BooleanField, EmailField
-from wtforms.validators import DataRequired, Length, EqualTo
+from wtforms.validators import DataRequired, Length, EqualTo, ValidationError
+
+
+def strong_password(form, field):
+    """Require a letter, a number and '@' in a new password."""
+    value = field.data or ''
+    if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value) or '@' not in value:
+        raise ValidationError("Password must contain a letter, a number and '@'.")
 
 class adminForm(FlaskForm):
     """
@@ -72,7 +79,8 @@ class CustomerRegisterForm(FlaskForm):
 
     password = PasswordField('Password', validators=[
         DataRequired(message='Password is required!'),
-        Length(min=6, max=50, message='Password must be between 6 and 50 characters.')
+        Length(min=6, max=50, message='Password must be between 6 and 50 characters.'),
+        strong_password
     ],
     render_kw={'placeholder': 'Enter your password'}
     )
@@ -103,7 +111,8 @@ class ResetPasswordForm(FlaskForm):
 
     password = PasswordField('New Password', validators=[
         DataRequired(message='Password is required!'),
-        Length(min=6, max=50, message='Password must be between 6 and 50 characters.')
+        Length(min=6, max=50, message='Password must be between 6 and 50 characters.'),
+        strong_password
     ])
 
     confirm_password = PasswordField('Confirm New Password', validators=[

@@ -48,8 +48,8 @@ def test_registration_needs_a_verified_email(app, client, monkeypatch):
         data={
             "username": "fresh",
             "email": "fresh@example.com",
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "secret1@3",
+            "confirm_password": "secret1@3",
         },
     )
 
@@ -62,7 +62,7 @@ def test_registration_needs_a_verified_email(app, client, monkeypatch):
     # The password is right, but the email is not verified yet.
     response = client.post(
         "/auth/customer/login",
-        data={"username": "fresh", "password": "secret123"},
+        data={"username": "fresh", "password": "secret1@3"},
         follow_redirects=True,
     )
     assert b"Verify your email" in response.data
@@ -73,10 +73,28 @@ def test_registration_needs_a_verified_email(app, client, monkeypatch):
 
     response = client.post(
         "/auth/customer/login",
-        data={"username": "fresh", "password": "secret123"},
+        data={"username": "fresh", "password": "secret1@3"},
         follow_redirects=True,
     )
     assert b"Welcome Back fresh!" in response.data
+
+
+def test_register_needs_a_letter_a_number_and_at(app, client):
+    for weak in ("secret12", "secret@@", "1234@56"):
+        response = client.post(
+            "/auth/customer/register",
+            data={
+                "username": "weak",
+                "email": "weak@example.com",
+                "password": weak,
+                "confirm_password": weak,
+            },
+        )
+        assert response.status_code == 200
+        assert b"Password must contain a letter, a number and" in response.data
+
+    with app.app_context():
+        assert User.query.filter_by(username="weak").first() is None
 
 
 def test_reset_changes_the_password_and_logs_out_old_sessions(app, client, monkeypatch):
@@ -92,7 +110,7 @@ def test_reset_changes_the_password_and_logs_out_old_sessions(app, client, monke
     token = _link_token(sent[0][2], "reset-password")
     client.post(
         f"/auth/reset-password/{token}",
-        data={"password": "newpass123", "confirm_password": "newpass123"},
+        data={"password": "newpass1@3", "confirm_password": "newpass1@3"},
     )
 
     # The session that was open before the reset is gone.
@@ -116,7 +134,7 @@ def test_reset_changes_the_password_and_logs_out_old_sessions(app, client, monke
 
     response = client.post(
         "/auth/customer/login",
-        data={"username": "buyer", "password": "newpass123"},
+        data={"username": "buyer", "password": "newpass1@3"},
         follow_redirects=True,
     )
     assert b"Welcome Back buyer!" in response.data

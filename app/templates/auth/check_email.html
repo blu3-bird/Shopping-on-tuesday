@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}📧 Check Your Email - Shopping On Tuesday{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>📧 Check Your Email</h1>
+                <p>{% if sent %}We sent a link to {{ email }}{% else %}We could not send the email to {{ email }}{% endif %}</p>
+            </div>
+
+            <div class="auth-form">
+                {% if sent %}
+                    <p>Verify your email to finish. Open the link in the email.</p>
+                {% else %}
+                    <p>Your account is saved. Verify your email later. Log in to try again.</p>
+                {% endif %}
+            </div>
+
+            <div class="auth-footer">
+                <p><a href="{{ url_for('auth.customer_login') }}">Go to login</a></p>
+                <p><a href="{{ url_for('main.index') }}">← Back to Store</a></p>
+            </div>
+        </div>
+    </div>
+{% endblock %}

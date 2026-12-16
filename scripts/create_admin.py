@@ -62,6 +62,10 @@ def main() -> int:
         print(f'ADMIN_PASSWORD needs at least {MIN_PASSWORD_LENGTH} characters.')
         return 1
 
+    if not any(ch.isalpha() for ch in password) or not any(ch.isdigit() for ch in password) or '@' not in password:
+        print("ADMIN_PASSWORD must contain a letter, a number and '@'.")
+        return 1
+
     config_name = os.environ.get('FLASK_CONFIG') or 'production'
     app = create_app(config_name)
 
