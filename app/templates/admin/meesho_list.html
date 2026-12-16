@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}📥 Meesho Products - Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="admin-list-header">
+        <h1>📥 Meesho Products</h1>
+        <div class="admin-list-actions">
+            <a href="{{ url_for('admin.products_list') }}" class="btn btn-outline">📦 Shop Products</a>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    <div class="admin-form-hint" style="margin-bottom: 20px;">
+        <p><strong>How to clip a Meesho product:</strong></p>
+        <ol>
+            <li>Drag this link to your bookmarks bar: <a href="{{ bookmarklet }}" class="btn btn-small btn-primary">Clip to Shop</a></li>
+            <li>Open a Meesho product page in this browser.</li>
+            <li>Click the <strong>Clip to Shop</strong> bookmark. A new tab opens with the product preview.</li>
+            <li>Confirm the product. It shows up in the list below.</li>
+        </ol>
+    </div>
+
+    {% if rows %}
+        <form method="POST" action="{{ url_for('admin.meesho_post') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Pick</th>
+                            <th>Image</th>
+                            <th>Product</th>
+                            <th>Meesho Price</th>
+                            <th>Our Price (+{{ markup|int }}%)</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <td>
+                                    {% if not row.is_posted %}
+                                        <input type="checkbox" name="selected" value="{{ row.id }}" aria-label="Pick {{ row.title }}">
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.primary_image %}
+                                        <img src="{{ row.primary_image }}" alt="" width="56" height="56" style="object-fit: cover; border-radius: 6px;">
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ row.title }}</strong><br>
+                                    <small class="text-muted">SKU: {{ row.meesho_sku }}</small>
+                                    {% if row.brand %}<br><small class="text-muted">{{ row.brand }}</small>{% endif %}
+                                    {% if row.category %}<br><small class="text-muted">{{ row.category }}</small>{% endif %}
+                                    {% if row.rating %}<br><small class="text-muted">★ {{ row.rating }}{% if row.review_count %} ({{ row.review_count }}){% endif %}</small>{% endif %}
+                                    {% if row.source_url %}<br><a href="{{ row.source_url }}" target="_blank" rel="noopener">Meesho page</a>{% endif %}
+                                </td>
+                                <td>{{ row.meesho_price|inr }}</td>
+                                <td>{{ selling_price(row.meesho_price, markup)|inr }}</td>
+                                <td>{{ row.stock or 1 }}</td>
+                                <td>
+                                    {% if row.is_posted %}
+                                        <span class="stock-tag in-stock">Posted</span>
+                                        {% if row.product_id %}
+                                            <br><a href="{{ url_for('admin.edit_product', product_id=row.product_id) }}">Edit draft</a>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="stock-tag low-stock">New</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-form" style="margin-top: 20px;">
+                <div class="form-group">
+                    <label class="form-label" for="markup_percentage">Markup Percentage (%)</label>
+                    <input type="number" id="markup_percentage" name="markup_percentage" class="form-input"
+                           value="{{ markup|int }}" min="0" max="500" step="1">
+                    <small class="form-hint">Our price = Meesho price + markup. Default: {{ markup|int }}%</small>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">📤 Post Selected as Drafts</button>
+                </div>
+            </div>
+        </form>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📥</div>
+            <p class="empty-message">No Meesho products yet!</p>
+            <p class="empty-subtitle">Use the Clip to Shop bookmark on a Meesho product page to add one.</p>
+        </div>
+    {% endif %}
+{% endblock %}

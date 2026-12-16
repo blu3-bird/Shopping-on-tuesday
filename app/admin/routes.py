@@ -13,7 +13,7 @@ to perform CRUD operations. Proper error handling and database transaction safet
 are implemented for all write operations.
 """
 
-from flask import redirect, render_template, flash, url_for, request
+from flask import redirect, render_template, flash, url_for, request, jsonify
 from flask_login import login_required
 from app.admin import admin
 from app.constants import LOW_STOCK_THRESHOLD, RECENT_PRODUCTS_LIMIT, CATEGORY_ANIME, CATEGORY_STATIONERY
@@ -268,4 +268,72 @@ def import_meesho():
         return redirect(url_for('admin.products_list'))
 
     return render_template('admin/import_meesho.html')
-  
+
+
+@admin.route('/meesho')
+@admin_required
+@login_required
+def meesho_list():
+    """Show clipped Meesho products, ready to post to the shop."""
+    from app.models import MeeshoProduct
+    from app.services import meesho as meesho_service
+
+    rows = MeeshoProduct.query.order_by(
+        MeeshoProduct.updated_at.desc(), MeeshoProduct.id.desc()
+    ).all()
+    clip_url = url_for('admin.meesho_clip', _external=True)
+    return render_template(
+        'admin/meesho_list.html',
+        rows=rows,
+        markup=meesho_service.DEFAULT_MARKUP,
+        bookmarklet=meesho_service.bookmarklet_href(clip_url),
+        selling_price=meesho_service.selling_price,
+    )
+
+
+@admin.route('/meesho/clip', methods=['GET', 'POST'])
+@admin_required
+@login_required
+def meesho_clip():
+    """Clip page. GET shows the preview; POST saves the clipped JSON."""
+    from app.services import meesho as meesho_service
+
+    if request.method == 'POST':
+        data = request.get_json(silent=True)
+        try:
+            row, created = meesho_service.save_clip(data)
+        except ValueError as err:
+            return jsonify(ok=False, error=str(err)), 400
+        return jsonify(ok=True, id=row.id, created=created)
+
+    return render_template('admin/meesho_clip.html')
+
+
+@admin.route('/meesho/post', methods=['POST'])
+@admin_required
+@login_required
+def meesho_post():
+    """Turn the ticked Meesho rows into draft shop products."""
+    from app.services import meesho as meesho_service
+
+    ids = [int(value) for value in request.form.getlist('selected') if value.isdigit()]
+    try:
+        markup = float(request.form.get('markup_percentage', meesho_service.DEFAULT_MARKUP))
+    except ValueError:
+        markup = meesho_service.DEFAULT_MARKUP
+    markup = max(0.0, min(500.0, markup))
+
+    if not ids:
+        flash('Tick at least one Meesho product first.', 'error')
+        return redirect(url_for('admin.meesho_list'))
+
+    posted = meesho_service.post_selected(ids, markup)
+    if posted:
+        flash(
+            f'{len(posted)} product(s) posted as drafts. '
+            'Open the product list to edit and publish.',
+            'success',
+        )
+    else:
+        flash('Those products are already posted.', 'error')
+    return redirect(url_for('admin.meesho_list'))

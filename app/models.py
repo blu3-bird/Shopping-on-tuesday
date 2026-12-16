@@ -430,3 +430,67 @@ class OrderItem(db.Model):
 
     def __repr__(self):
         return f'<OrderItem {self.id} x{self.quantity} of {self.product.name}>'
+
+
+class MeeshoProduct(db.Model):
+    """One product clipped from a Meesho page, before it goes to the shop.
+
+    The admin clips products from Meesho into this staging table. The
+    Meesho page data stays here in full. A row links to the shop `Product`
+    it made, so one clip is never posted twice.
+    """
+
+    __tablename__ = 'meesho_product'
+
+    id = db.Column(db.Integer, primary_key=True)
+    meesho_sku = db.Column(db.String(80), nullable=False, unique=True, index=True)
+    title = db.Column(db.String(300), nullable=False)
+    description = db.Column(db.Text)
+    brand = db.Column(db.String(120))
+    category = db.Column(db.String(120))
+    mrp = db.Column(db.Float)
+    meesho_price = db.Column(db.Float)
+    rating = db.Column(db.Float)
+    review_count = db.Column(db.Integer)
+    stock = db.Column(db.Integer, default=1)
+    images_json = db.Column(db.Text)
+    metadata_json = db.Column(db.Text)
+    source_url = db.Column(db.String(500))
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=True)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    product = db.relationship('Product', backref='meesho_source')
+
+    @property
+    def images_list(self):
+        """Image URLs as a list."""
+        import json
+        try:
+            value = json.loads(self.images_json or '[]')
+        except ValueError:
+            return []
+        return value if isinstance(value, list) else []
+
+    @property
+    def metadata_dict(self):
+        """All extra Meesho data as a dict."""
+        import json
+        try:
+            value = json.loads(self.metadata_json or '{}')
+        except ValueError:
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    @property
+    def primary_image(self):
+        images = self.images_list
+        return images[0] if images else None
+
+    @property
+    def is_posted(self):
+        return self.product_id is not None
+
+    def __repr__(self):
+        return f'<MeeshoProduct {self.meesho_sku}>'
