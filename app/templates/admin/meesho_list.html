@@ -65,12 +65,17 @@
                                 </td>
                                 <td>{{ row.meesho_price|inr }}</td>
                                 <td>{{ selling_price(row.meesho_price, markup)|inr }}</td>
-                                <td>{{ row.stock or 1 }}</td>
+                                <td>{{ row.stock if row.stock is not none else 1 }}{% if row.stock == 0 %} <span class="stock-tag low-stock">Out of stock</span>{% endif %}</td>
                                 <td>
                                     {% if row.is_posted %}
                                         <span class="stock-tag in-stock">Posted</span>
                                         {% if row.product_id %}
                                             <br><a href="{{ url_for('admin.edit_product', product_id=row.product_id) }}">Edit draft</a>
+                                        {% endif %}
+                                        {% set row_changes = product_changes(row) %}
+                                        {% if row_changes %}
+                                            <br><span class="stock-tag low-stock">Changed: {{ row_changes|join(', ') }}</span>
+                                            <br><button type="submit" class="btn btn-small btn-primary" formaction="{{ url_for('admin.meesho_sync', row_id=row.id) }}">Push changes</button>
                                         {% endif %}
                                     {% else %}
                                         <span class="stock-tag low-stock">New</span>

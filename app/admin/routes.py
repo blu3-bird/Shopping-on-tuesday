@@ -288,6 +288,7 @@ def meesho_list():
         markup=meesho_service.DEFAULT_MARKUP,
         bookmarklet=meesho_service.bookmarklet_href(clip_url),
         selling_price=meesho_service.selling_price,
+        product_changes=meesho_service.product_changes,
     )
 
 
@@ -336,4 +337,21 @@ def meesho_post():
         )
     else:
         flash('Those products are already posted.', 'error')
+    return redirect(url_for('admin.meesho_list'))
+
+
+@admin.route('/meesho/<int:row_id>/sync', methods=['POST'])
+@admin_required
+@login_required
+def meesho_sync(row_id):
+    """Push the latest Meesho price and stock to the linked shop product."""
+    from app.models import MeeshoProduct
+    from app.services import meesho as meesho_service
+
+    row = db.session.get(MeeshoProduct, row_id)
+    if row and row.is_posted and meesho_service.product_changes(row):
+        meesho_service.sync_product(row)
+        flash('Shop product updated from Meesho.', 'success')
+    else:
+        flash('This Meesho product has no new changes to push.', 'error')
     return redirect(url_for('admin.meesho_list'))

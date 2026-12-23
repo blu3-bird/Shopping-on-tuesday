@@ -107,9 +107,27 @@ Contributions are welcome! Here's how you can help:
 4. **Create** a virtual environment: `python -m venv venv`
 5. **Activate** the virtual environment: `venv\Scripts\activate`
 6. **Install** dependencies: `pip install -r requirements.txt`
-7. **Create** database tables: `python -c "from app import create_app, db; from app.models import Product; app = create_app(); app.app_context().push(); db.create_all()"`
-8. **Set up** the database: `flask db stamp head`
+7. **Start** PostgreSQL with Docker (see [Local PostgreSQL](#-local-postgresql-with-docker))
+8. **Create** the database tables: `poetry run flask --app run.py db upgrade`
 9. **Launch** the project: `python run.py`
+
+## 🐘 Local PostgreSQL with Docker
+
+The app uses PostgreSQL, not SQLite. Start a free local container on port 5433:
+
+```bash
+docker run -d --name shopping-postgres --restart unless-stopped \
+  -e POSTGRES_USER=shopping -e POSTGRES_PASSWORD=shopping \
+  -e POSTGRES_DB=shopping_on_tuesday -p 5433:5432 postgres:16-alpine
+```
+
+Set `DATABASE_URL` in `.env`:
+
+```
+DATABASE_URL=postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday
+```
+
+Then run `poetry run flask --app run.py db upgrade` to create or update the tables. To use Neon or Supabase instead, put that URL in `DATABASE_URL`. Keep the `sslmode=require` part for Neon.
 
 ## 🧪 Tests
 
@@ -120,7 +138,13 @@ poetry install --with dev
 poetry run pytest
 ```
 
-The tests use an in-memory SQLite database and the `testing` config. They cover the public pages, the cart and checkout flow, admin login, the price filter, and the Tuesday Drop design rules. GitHub Actions runs the same command for every pull request to `main` (`.github/workflows/tests.yml`).
+The tests use a PostgreSQL test database and the `testing` config. Create it once in the Docker container:
+
+```bash
+docker exec shopping-postgres createdb -U shopping shopping_on_tuesday_test
+```
+
+The test database name must end with `_test`, because each test drops its tables. Set `TEST_DATABASE_URL` to use another Postgres database. The tests cover the public pages, the cart and checkout flow, admin login, the price filter, and the Tuesday Drop design rules. GitHub Actions starts the same Postgres container for every pull request to `main` (`.github/workflows/tests.yml`).
 
 ## How to make changes:
 

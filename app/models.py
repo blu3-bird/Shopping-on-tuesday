@@ -463,6 +463,8 @@ class MeeshoProduct(db.Model):
     rating = db.Column(db.Float)
     review_count = db.Column(db.Integer)
     stock = db.Column(db.Integer, default=1)
+    # Stock the linked shop product got from Meesho at the last post or push.
+    posted_stock = db.Column(db.Integer)
     images_json = db.Column(db.Text)
     metadata_json = db.Column(db.Text)
     source_url = db.Column(db.String(500))

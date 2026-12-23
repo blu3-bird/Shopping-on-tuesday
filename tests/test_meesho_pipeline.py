@@ -154,3 +154,65 @@ def test_post_uses_mrp_as_original_price_and_default_category(app):
         meesho.post_selected([row.id], 10)
         product = Product.query.filter_by(category="stationery").order_by(Product.id.desc()).first()
         assert product.name == "MADHUBANI PRINT SAREE"
+
+
+def test_clip_out_of_stock_sets_stock_zero(app):
+    with app.app_context():
+        row, _ = meesho.save_clip(dict(CLIP, availability="https://schema.org/OutOfStock"))
+        assert row.stock == 0
+        row_in, _ = meesho.save_clip(dict(CLIP, sku="instock", availability="https://schema.org/InStock"))
+        assert row_in.stock == 1
+
+
+def test_post_keeps_out_of_stock_and_sets_posted_stock(app):
+    with app.app_context():
+        row, _ = meesho.save_clip(dict(CLIP, availability="https://schema.org/OutOfStock"))
+        meesho.post_selected([row.id], 20)
+        product = db.session.get(Product, row.product_id)
+        assert product.stock == 0
+        assert row.posted_stock == 0
+
+
+def test_reclip_price_change_shows_and_sync_pushes(app, client, auth):
+    with app.app_context():
+        row, _ = meesho.save_clip(CLIP)
+        meesho.post_selected([row.id], 20)
+        row_id = row.id
+        assert meesho.product_changes(row) == []
+
+        row, _ = meesho.save_clip(dict(CLIP, price=500))
+        assert meesho.product_changes(row) == ["price"]
+        product = db.session.get(Product, row.product_id)
+        assert product.price == 504.0  # not pushed yet
+
+    auth()
+    page = client.get("/admin/meesho")
+    assert b"Changed: price" in page.data
+    assert b"Push changes" in page.data
+
+    response = client.post(f"/admin/meesho/{row_id}/sync", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"Shop product updated from Meesho" in response.data
+
+    with app.app_context():
+        row = db.session.get(MeeshoProduct, row_id)
+        product = db.session.get(Product, row.product_id)
+        assert product.meesho_price == 500
+        assert product.price == 600.0  # 500 + 20%
+        assert meesho.product_changes(row) == []
+
+
+def test_out_of_stock_reclip_zeroes_linked_product(app):
+    with app.app_context():
+        row, _ = meesho.save_clip(CLIP)
+        meesho.post_selected([row.id], 20)
+        product = db.session.get(Product, row.product_id)
+        assert product.stock == 1
+
+        row, _ = meesho.save_clip(dict(CLIP, availability="https://schema.org/OutOfStock"))
+        assert product.stock == 0
+        assert row.posted_stock == 0
+        assert meesho.product_changes(row) == []
+
+        row, _ = meesho.save_clip(dict(CLIP, availability="https://schema.org/InStock"))
+        assert meesho.product_changes(row) == ["stock"]

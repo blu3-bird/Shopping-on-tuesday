@@ -101,6 +101,8 @@ def parse_clip(data):
     images = images[:MAX_IMAGES]
 
     mrp = _number(data.get('mrp'))
+    availability = str(data.get('availability') or '').lower().replace(' ', '')
+    stock = 0 if 'outofstock' in availability else 1
     rating = _number(data.get('rating'))
     review_count = _number(data.get('review_count'))
     metadata = data.get('metadata')
@@ -118,7 +120,7 @@ def parse_clip(data):
         'meesho_price': price,
         'rating': rating,
         'review_count': int(review_count) if review_count is not None else None,
-        'stock': 1,
+        'stock': stock,
         'images_json': json.dumps(images),
         'metadata_json': metadata_json,
         'source_url': source_url,
@@ -136,6 +138,11 @@ def save_clip(data):
     for key, value in clean.items():
         if key != 'meesho_sku':
             setattr(row, key, value)
+
+    # An out-of-stock clip takes the linked shop product out of stock at once.
+    if row.product_id and row.stock == 0 and row.product:
+        row.product.stock = 0
+        row.posted_stock = 0
 
     db.session.add(row)
     db.session.commit()
@@ -162,13 +169,14 @@ def post_selected(ids, markup_percentage=DEFAULT_MARKUP):
         if row.product_id:
             continue
         price = selling_price(row.meesho_price, markup_percentage)
+        stock = row.stock if row.stock is not None else 1
         images = row.images_list
         product = Product(
             name=row.title[:200],
             price=price,
             original_price=row.mrp if row.mrp and row.mrp > price else None,
             description=row.description,
-            stock=row.stock or 1,
+            stock=stock,
             category=shop_category(row.category or row.title),
             image_url=images[0] if images else None,
             source_url=row.source_url,
@@ -193,10 +201,41 @@ def post_selected(ids, markup_percentage=DEFAULT_MARKUP):
             )
 
         row.product_id = product.id
+        row.posted_stock = stock
         created.append(product)
 
     db.session.commit()
     return created
+
+
+def product_changes(row):
+    """Short labels for Meesho price or stock not yet on the shop product."""
+    if not row.product_id or row.product is None:
+        return []
+    product = row.product
+    changes = []
+    if row.meesho_price is not None and product.meesho_price != row.meesho_price:
+        changes.append('price')
+    posted_stock = row.posted_stock if row.posted_stock is not None else product.stock
+    if row.stock is not None and row.stock != posted_stock:
+        changes.append('stock')
+    return changes
+
+
+def sync_product(row):
+    """Push the Meesho price and stock to the linked shop product."""
+    if not row.product_id or row.product is None:
+        return None
+    product = row.product
+    if row.meesho_price:
+        product.meesho_price = row.meesho_price
+        markup = product.markup_percentage if product.markup_percentage is not None else DEFAULT_MARKUP
+        product.price = selling_price(row.meesho_price, markup)
+    product.stock = row.stock if row.stock is not None else 0
+    row.posted_stock = product.stock
+    product.last_synced = datetime.utcnow()
+    db.session.commit()
+    return product
 
 
 def bookmarklet_href(clip_url):
