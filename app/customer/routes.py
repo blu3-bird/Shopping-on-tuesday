@@ -15,12 +15,16 @@ Routes:
     - /orders             : Customer order history.
 """
 
-from flask import render_template, redirect, url_for, flash, request, session, abort
+from flask import (
+    render_template, redirect, url_for, flash, request, session, abort, current_app,
+)
 from flask_login import current_user, login_required
 from app.customer import customer
 from app.models import db, Product, Cart, CartItem, Order, OrderItem, MeeshoProduct
 from app.permissions import admin_required
+from app.services.mail import send_email
 from app.services.stock import release_stock, take_stock
+from app.utils import build_order_sheet, whatsapp_update_url
 from datetime import datetime
 import uuid
 
@@ -55,6 +59,37 @@ def _remember_placed_order(order_id):
     """Keep the last 10 orders placed in this session, for guest viewing."""
     placed = session.get('placed_order_ids', [])
     session['placed_order_ids'] = (placed[-9:] + [order_id]) if placed else [order_id]
+
+
+def _buyer_email_body(order, items):
+    """Plain-text order confirmation for the buyer. No supplier details."""
+    lines = [
+        'Hi ' + order.customer_name + ',',
+        '',
+        'Thank you for your order ' + order.order_number + '.',
+        '',
+        'ITEMS',
+    ]
+    for index, item in enumerate(items, start=1):
+        lines.append(
+            '%d. %s x%d — Rs %.0f' % (
+                index, item.product.name, item.quantity, item.subtotal
+            )
+        )
+    lines.extend([
+        '',
+        'Total: Rs %.0f' % order.total_amount,
+        'Payment: ' + order.payment_status,
+        '',
+        'Shipping to:',
+        order.shipping_address,
+        '',
+        'We will send you the tracking number when your order ships.',
+        '',
+        'Thank you,',
+        'Shopping on Tuesday',
+    ])
+    return '\n'.join(lines)
 
 
 def _get_or_create_cart():
@@ -271,6 +306,25 @@ def checkout():
 
         _remember_placed_order(order.id)
 
+        order_items = order.items.all()
+        owner_email = (current_app.config.get('SITE_OWNER_EMAIL') or '').strip()
+        if owner_email:
+            admin_url = url_for(
+                'customer.admin_order_detail', order_id=order.id, _external=True
+            )
+            send_email(
+                owner_email,
+                'New order ' + order.order_number + ' — ' + order.customer_name,
+                build_order_sheet(order, order_items)
+                + '\n\nAdmin order page: ' + admin_url,
+            )
+        if order.customer_email:
+            send_email(
+                order.customer_email,
+                'Order ' + order.order_number + ' confirmed — Shopping on Tuesday',
+                _buyer_email_body(order, order_items),
+            )
+
         flash(f'Order {order.order_number} placed successfully!', 'success')
         return redirect(url_for('customer.order_detail', order_id=order.id))
 
@@ -311,8 +365,6 @@ def admin_orders():
 @login_required
 def admin_order_detail(order_id):
     """Admin: order detail with a supplier handoff sheet."""
-    from app.utils import build_order_sheet
-
     order = Order.query.get_or_404(order_id)
     items = order.items.all()
     return render_template(
@@ -320,6 +372,7 @@ def admin_order_detail(order_id):
         order=order,
         items=items,
         order_sheet=build_order_sheet(order, items),
+        whatsapp_url=whatsapp_update_url(order),
     )
 
 
