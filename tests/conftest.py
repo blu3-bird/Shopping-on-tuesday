@@ -1,4 +1,4 @@
-"""Shared fixtures: a test app on an in-memory SQLite database."""
+"""Shared fixtures: a test app on a PostgreSQL test database."""
 
 import os
 from datetime import datetime
@@ -79,6 +79,12 @@ def app():
     application = create_app("testing")
 
     with application.app_context():
+        name = db.engine.url.database or ""
+        if not name.endswith("_test"):
+            raise RuntimeError(
+                "Tests drop every table. Set TEST_DATABASE_URL to a database "
+                f"whose name ends with _test, not {name!r}."
+            )
         db.create_all()
 
         for fields in PRODUCTS:
