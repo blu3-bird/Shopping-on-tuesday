@@ -28,13 +28,13 @@ def send_email(to, subject, body):
         )
         return False
 
-    message = EmailMessage()
-    message['From'] = os.environ.get('SMTP_FROM') or os.environ.get('SMTP_USER', '')
-    message['To'] = to
-    message['Subject'] = subject
-    message.set_content(body)
-
     try:
+        message = EmailMessage()
+        message['From'] = os.environ.get('SMTP_FROM') or os.environ.get('SMTP_USER', '')
+        message['To'] = to
+        message['Subject'] = subject
+        message.set_content(body)
+
         port = int(os.environ.get('SMTP_PORT', '587'))
         with smtplib.SMTP(host, port, timeout=10) as server:
             server.starttls()
