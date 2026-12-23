@@ -221,6 +221,11 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Push changes:** new `POST /admin/meesho/<id>/sync` sets the shop price from the Meesho price and the product markup, and copies the stock
 - **Post fix:** posting an out-of-stock row keeps stock 0
 
+## 2026-12-23 — PostgreSQL tests and local setup
+- **Local Docker Postgres:** `config.py` defaults to `postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday`; README shows the container command and the `.env` line
+- **Tests on Postgres:** `TestingConfig` uses `TEST_DATABASE_URL` or `shopping_on_tuesday_test`; `tests/conftest.py` stops if the database name does not end with `_test`
+- **CI:** `.github/workflows/tests.yml` starts a `postgres:16-alpine` service on port 5433 for the test run
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
