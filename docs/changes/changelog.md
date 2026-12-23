@@ -231,6 +231,12 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Release migration:** the build command runs `python -m flask --app run.py db upgrade` before the service starts (the free plan has no pre-deploy command)
 - **Production database:** applied migrations `e2f3a4b5c6d7`, `f3a4b5c6d7e8` and `g4b5c6d7e8f9` on Neon; head is `g4b5c6d7e8f9`
 
+## 2026-12-23 — New-order emails and WhatsApp update
+- **Owner email:** checkout sends the owner the new order with the Meesho handoff sheet and a link to the admin order page
+- **Buyer email:** checkout sends the buyer an order confirmation with items, total and shipping address; no supplier details
+- **WhatsApp:** the admin order page has a `Send WhatsApp update` link with the order status and tracking number
+- New `tests/test_order_notifications.py` covers both emails and the link
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
