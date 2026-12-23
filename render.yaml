@@ -8,8 +8,10 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: feat/friendly-404
-    buildCommand: pip install poetry && poetry config virtualenvs.create false && poetry install --no-root --only main
+    branch: main
+    # Free web services have no pre-deploy command, so migrations run in the
+    # build command before the new version goes live.
+    buildCommand: pip install poetry && poetry config virtualenvs.create false && poetry install --no-root --only main && python -m flask --app run.py db upgrade
     startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     healthCheckPath: /
     envVars:
