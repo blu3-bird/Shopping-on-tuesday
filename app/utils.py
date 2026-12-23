@@ -1,5 +1,6 @@
 from flask import request , make_response
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 import json
 
@@ -131,6 +132,28 @@ def build_order_sheet(order, items):
         lines.append('Margin: Rs %.0f' % (order.total_amount - cost_total))
     lines.append('Total: Rs ' + ('%.0f' % order.total_amount))
     return '\n'.join(lines)
+
+
+def whatsapp_update_url(order):
+    """Return a wa.me link with a short order update, or None without a phone."""
+    digits = ''.join(ch for ch in (order.customer_phone or '') if ch.isdigit())
+    if len(digits) == 10:
+        digits = '91' + digits
+    elif len(digits) == 11 and digits.startswith('0'):
+        digits = '91' + digits[1:]
+    if len(digits) < 10:
+        return None
+
+    message = (
+        'Hi ' + order.customer_name + ', update on your order '
+        + order.order_number + ': ' + order.status + '.'
+    )
+    if order.tracking_number:
+        message += ' Tracking number: ' + order.tracking_number
+        if order.tracking_courier:
+            message += ' (' + order.tracking_courier + ')'
+        message += '.'
+    return 'https://wa.me/' + digits + '?text=' + quote(message, safe='')
 
 
 #another helper function
