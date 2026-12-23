@@ -235,7 +235,8 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Owner email:** checkout sends the owner the new order with the Meesho handoff sheet and a link to the admin order page
 - **Buyer email:** checkout sends the buyer an order confirmation with items, total and shipping address; no supplier details
 - **WhatsApp:** the admin order page has a `Send WhatsApp update` link with the order status and tracking number
-- New `tests/test_order_notifications.py` covers both emails and the link
+- **Tracking email:** saving a tracking number sends the buyer the tracking number and courier
+- New `tests/test_order_notifications.py` covers the emails and the link
 
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
