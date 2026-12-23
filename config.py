@@ -8,19 +8,32 @@ load_dotenv()
 basedir = os.path.abspath(os.path.dirname(__file__))
 
 
-def database_uri():
-    """Return the database URL with the driver this project installs.
+LOCAL_DATABASE_URL = 'postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday'
+LOCAL_TEST_DATABASE_URL = 'postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday_test'
 
-    Hosts hand out a plain `postgresql://` URL. SQLAlchemy would then try
-    psycopg 3, which is not installed here. Name psycopg2. The local default
-    is the Docker Postgres on port 5433 (see README).
-    """
-    url = os.environ.get('DATABASE_URL') or 'postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday'
+
+def _driver_url(url):
+    """Name psycopg2 in a Postgres URL. Hosts hand out plain postgres URLs."""
     if url.startswith('postgres://'):
         url = 'postgresql://' + url[len('postgres://'):]
     if url.startswith('postgresql://'):
         url = 'postgresql+psycopg2://' + url[len('postgresql://'):]
     return url
+
+
+def database_uri():
+    """Return the app database URL.
+
+    SQLAlchemy would try psycopg 3 for a plain `postgresql://` URL, which is
+    not installed here. The local default is the Docker Postgres on port 5433
+    (see README).
+    """
+    return _driver_url(os.environ.get('DATABASE_URL') or LOCAL_DATABASE_URL)
+
+
+def test_database_uri():
+    """Return the test database URL. Tests wipe it, so keep it separate."""
+    return _driver_url(os.environ.get('TEST_DATABASE_URL') or LOCAL_TEST_DATABASE_URL)
 
 class Config:
 
@@ -66,7 +79,7 @@ class TestingConfig(Config):
         TESTING = True
         WTF_CSRF_ENABLED = False
         SECRET_KEY = 'test-only-key'
-        SQLALCHEMY_DATABASE_URI = 'sqlite://'
+        SQLALCHEMY_DATABASE_URI = test_database_uri()
 
 
 class ProductionConfig(Config):
