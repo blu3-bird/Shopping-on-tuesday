@@ -12,10 +12,10 @@ def database_uri():
     """Return the database URL with the driver this project installs.
 
     Hosts hand out a plain `postgresql://` URL. SQLAlchemy would then try
-    psycopg 3, which is not installed here. Name psycopg2, and keep SQLite
-    as the local default.
+    psycopg 3, which is not installed here. Name psycopg2. The local default
+    is the Docker Postgres on port 5433 (see README).
     """
-    url = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(basedir, 'instance', 'arson.db')
+    url = os.environ.get('DATABASE_URL') or 'postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday'
     if url.startswith('postgres://'):
         url = 'postgresql://' + url[len('postgres://'):]
     if url.startswith('postgresql://'):
