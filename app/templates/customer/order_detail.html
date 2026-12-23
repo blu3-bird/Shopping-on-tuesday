@@ -19,6 +19,11 @@
                 <p><strong>Date:</strong> {{ order.created_at.strftime('%d %b, %Y %H:%M') }}</p>
                 <p><strong>Status:</strong> <span class="status-{{ order.status }}">{{ order.status }}</span></p>
                 <p><strong>Payment:</strong> <span class="status-{{ order.payment_status }}">{{ order.payment_status }}</span></p>
+                {% if order.tracking_number and order.status in ('shipped', 'delivered') %}
+                    <p><strong>Tracking number:</strong> {{ order.tracking_number }}
+                        {% if order.tracking_courier %}· {{ order.tracking_courier }}{% endif %}
+                    </p>
+                {% endif %}
             </div>
 
             <div class="customer-info">

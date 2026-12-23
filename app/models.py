@@ -382,6 +382,12 @@ class Order(db.Model):
     status = db.Column(db.String(20), default='pending')
     payment_status = db.Column(db.String(20), default='unpaid')
     shipping_address = db.Column(db.Text, nullable=False)
+    # Handoff to Meesho: one Meesho order can cover more than one shop item.
+    meesho_order_number = db.Column(db.String(80))
+    bought_at = db.Column(db.DateTime)
+    tracking_number = db.Column(db.String(80))
+    tracking_courier = db.Column(db.String(80))
+    shipped_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -419,6 +425,10 @@ class OrderItem(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Float, nullable=False)
+    # Meesho data at order time, so later edits do not change the record.
+    meesho_sku = db.Column(db.String(80))
+    meesho_price = db.Column(db.Float)
+    source_url = db.Column(db.String(500))
 
     # Relationships
     product = db.relationship('Product', backref='order_items')

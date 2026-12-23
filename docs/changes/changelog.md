@@ -209,6 +209,12 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Bookmarklet and clip page:** `/admin/meesho/clip` reads the page data from the link fragment and saves the product; the `Clip to Shop` link is on the list page
 - **List and post:** `/admin/meesho` lists clipped products; tick rows and post them as drafts; a re-clip updates the same SKU
 
+## 2026-12-23 — Order handoff with Meesho details
+- **Order snapshot:** `OrderItem` now keeps `meesho_sku`, `meesho_price` and `source_url` from checkout; migration `f3a4b5c6d7e8`
+- **Handoff:** admin order page shows SKU, Meesho price and link; new `Bought on Meesho` form saves the Meesho order number
+- **Tracking:** admin saves the tracking number and courier; the order becomes `shipped`; the customer order page shows the tracking number
+- **Order sheet:** now lists SKU, Meesho cost and margin
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render

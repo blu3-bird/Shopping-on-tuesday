@@ -18,9 +18,10 @@ Routes:
 from flask import render_template, redirect, url_for, flash, request, session, abort
 from flask_login import current_user, login_required
 from app.customer import customer
-from app.models import db, Product, Cart, CartItem, Order, OrderItem
+from app.models import db, Product, Cart, CartItem, Order, OrderItem, MeeshoProduct
 from app.permissions import admin_required
 from app.services.stock import release_stock, take_stock
+from datetime import datetime
 import uuid
 
 
@@ -242,11 +243,15 @@ def checkout():
         # Each take is one guarded UPDATE, and it writes a StockMove row.
         sale_ref = f'order:{order.id}:sale'
         for item in items:
+            source = MeeshoProduct.query.filter_by(product_id=item.product_id).first()
             order_item = OrderItem(
                 order_id=order.id,
                 product_id=item.product_id,
                 quantity=item.quantity,
                 price=item.product.selling_price,
+                meesho_sku=source.meesho_sku if source else None,
+                meesho_price=source.meesho_price if source else None,
+                source_url=source.source_url if source else None,
             )
             db.session.add(order_item)
 
@@ -342,4 +347,40 @@ def admin_update_order_status(order_id):
 
     db.session.commit()
     flash(f'Order {order.order_number} status updated to {new_status}', 'success')
+    return redirect(url_for('customer.admin_order_detail', order_id=order_id))
+
+
+@customer.route('/admin/orders/<int:order_id>/meesho', methods=['POST'])
+@admin_required
+@login_required
+def admin_order_meesho(order_id):
+    """Admin: save or clear the Meesho order number."""
+    order = Order.query.get_or_404(order_id)
+    number = request.form.get('meesho_order_number', '').strip()
+    order.meesho_order_number = number or None
+    order.bought_at = datetime.utcnow() if number else None
+    db.session.commit()
+    flash('Meesho order number saved' if number else 'Meesho order number cleared', 'success')
+    return redirect(url_for('customer.admin_order_detail', order_id=order_id))
+
+
+@customer.route('/admin/orders/<int:order_id>/tracking', methods=['POST'])
+@admin_required
+@login_required
+def admin_order_tracking(order_id):
+    """Admin: save the tracking number and mark the order shipped."""
+    order = Order.query.get_or_404(order_id)
+    number = request.form.get('tracking_number', '').strip()
+    courier = request.form.get('tracking_courier', '').strip()
+    if not number:
+        flash('Enter a tracking number', 'error')
+        return redirect(url_for('customer.admin_order_detail', order_id=order_id))
+    order.tracking_number = number
+    order.tracking_courier = courier or None
+    order.shipped_at = datetime.utcnow()
+    # A delivered or cancelled order keeps its status.
+    if order.status in ('pending', 'paid'):
+        order.status = 'shipped'
+    db.session.commit()
+    flash('Tracking number saved', 'success')
     return redirect(url_for('customer.admin_order_detail', order_id=order_id))
