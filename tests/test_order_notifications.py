@@ -89,6 +89,24 @@ def test_admin_order_page_has_whatsapp_update_link(app, client, auth, monkeypatc
     assert "Delhivery" in message
 
 
+def test_saving_tracking_emails_the_buyer(app, client, auth, monkeypatch):
+    sent, order_id, number = _place_order(app, client, monkeypatch)
+    sent.clear()
+
+    auth()
+    client.post(
+        f"/admin/orders/{order_id}/tracking",
+        data={"tracking_number": "TRK-9", "tracking_courier": "Delhivery"},
+    )
+
+    assert len(sent) == 1
+    mail = sent[0]
+    assert mail["to"] == "handoff@example.com"
+    assert number in mail["subject"]
+    assert "Tracking number: TRK-9" in mail["body"]
+    assert "Courier: Delhivery" in mail["body"]
+
+
 def test_whatsapp_update_url_handles_phone_formats():
     order = Order(
         order_number="ORD-1",
