@@ -17,6 +17,22 @@ jobs:
     env:
       # config.py builds ProductionConfig at import time and rejects a missing key.
       SECRET_KEY: ci-only-secret-key
+      TEST_DATABASE_URL: postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday_test
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: shopping
+          POSTGRES_PASSWORD: shopping
+          POSTGRES_DB: shopping_on_tuesday_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U shopping -d shopping_on_tuesday_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - uses: actions/checkout@v4
