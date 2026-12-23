@@ -226,6 +226,11 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Tests on Postgres:** `TestingConfig` uses `TEST_DATABASE_URL` or `shopping_on_tuesday_test`; `tests/conftest.py` stops if the database name does not end with `_test`
 - **CI:** `.github/workflows/tests.yml` starts a `postgres:16-alpine` service on port 5433 for the test run
 
+## 2026-12-23 — Production deploy migrations
+- **Render config:** `render.yaml` now points at `main`, not `feat/friendly-404`
+- **Release migration:** the build command runs `python -m flask --app run.py db upgrade` before the service starts (the free plan has no pre-deploy command)
+- **Production database:** applied migrations `e2f3a4b5c6d7`, `f3a4b5c6d7e8` and `g4b5c6d7e8f9` on Neon; head is `g4b5c6d7e8f9`
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
