@@ -92,6 +92,21 @@ def _buyer_email_body(order, items):
     return '\n'.join(lines)
 
 
+def _tracking_email_body(order):
+    """Plain-text shipping update for the buyer."""
+    lines = [
+        'Hi ' + order.customer_name + ',',
+        '',
+        'Your order ' + order.order_number + ' has a tracking number.',
+        '',
+        'Tracking number: ' + order.tracking_number,
+    ]
+    if order.tracking_courier:
+        lines.append('Courier: ' + order.tracking_courier)
+    lines.extend(['', 'Thank you,', 'Shopping on Tuesday'])
+    return '\n'.join(lines)
+
+
 def _get_or_create_cart():
     """Get or create a cart for the current user/session."""
     customer_id = _get_customer_id()
@@ -435,5 +450,11 @@ def admin_order_tracking(order_id):
     if order.status in ('pending', 'paid'):
         order.status = 'shipped'
     db.session.commit()
+    if order.customer_email:
+        send_email(
+            order.customer_email,
+            'Tracking number for order ' + order.order_number + ' — Shopping on Tuesday',
+            _tracking_email_body(order),
+        )
     flash('Tracking number saved', 'success')
     return redirect(url_for('customer.admin_order_detail', order_id=order_id))
