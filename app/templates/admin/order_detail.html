@@ -34,18 +34,24 @@
                 <h3>Items</h3>
                 <table class="cart-table">
                     <thead>
-                        <tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th><th>Supplier</th></tr>
+                        <tr><th>Product</th><th>SKU</th><th>Qty</th><th>Price</th><th>Meesho price</th><th>Subtotal</th><th>Supplier</th></tr>
                     </thead>
                     <tbody>
                         {% for item in items %}
+                        {% set source = item.source_url or item.product.source_url %}
+                        {% set linked = item.product.meesho_source|first %}
+                        {% set sku = item.meesho_sku or (linked.meesho_sku if linked else none) %}
+                        {% set cost = item.meesho_price if item.meesho_price is not none else item.product.meesho_price %}
                         <tr>
                             <td data-label="Product">{{ item.product.name }}</td>
+                            <td data-label="SKU">{{ sku or '—' }}</td>
                             <td data-label="Qty">{{ item.quantity }}</td>
                             <td data-label="Price">{{ item.price|inr }}</td>
+                            <td data-label="Meesho price">{{ cost|inr if cost is not none else '—' }}</td>
                             <td data-label="Subtotal">{{ item.subtotal|inr }}</td>
                             <td data-label="Supplier">
-                                {% if item.product.source_url %}
-                                    <a href="{{ item.product.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Open listing</a>
+                                {% if source %}
+                                    <a href="{{ source }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Open listing</a>
                                 {% else %}
                                     <span class="text-muted">No link</span>
                                 {% endif %}
@@ -67,6 +73,46 @@
                 <textarea id="orderSheet" class="form-input form-textarea order-sheet-code" rows="10" readonly>{{ order_sheet }}</textarea>
                 <button type="button" class="btn btn-primary" onclick="copyOrderSheet()">Copy order sheet</button>
                 <p id="orderSheetStatus" class="delivery-message" aria-live="polite"></p>
+            </section>
+
+            <section class="handoff-panel" aria-labelledby="meesho-title">
+                <div class="section-head">
+                    <h3 id="meesho-title">Bought on Meesho</h3>
+                    {% if order.meesho_order_number %}
+                        <span class="stock-tag in-stock">Bought on Meesho</span>
+                    {% endif %}
+                </div>
+                {% if order.meesho_order_number %}
+                    <p>Meesho order: <strong>{{ order.meesho_order_number }}</strong>
+                        {% if order.bought_at %}<small>({{ order.bought_at.strftime('%d %b %Y, %H:%M') }} UTC)</small>{% endif %}
+                    </p>
+                {% endif %}
+                <form method="post" action="{{ url_for('customer.admin_order_meesho', order_id=order.id) }}" class="admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="meeshoOrderNumber" class="form-label">Meesho order number</label>
+                    <input type="text" id="meeshoOrderNumber" name="meesho_order_number" class="form-input" value="{{ order.meesho_order_number or '' }}" placeholder="Leave empty to clear">
+                    <button type="submit" class="btn btn-primary">Save Meesho order</button>
+                </form>
+            </section>
+
+            <section class="handoff-panel" aria-labelledby="tracking-title">
+                <div class="section-head">
+                    <h3 id="tracking-title">Tracking</h3>
+                </div>
+                {% if order.tracking_number %}
+                    <p>Tracking: <strong>{{ order.tracking_number }}</strong>
+                        {% if order.tracking_courier %}· {{ order.tracking_courier }}{% endif %}
+                        {% if order.shipped_at %}<small>({{ order.shipped_at.strftime('%d %b %Y, %H:%M') }} UTC)</small>{% endif %}
+                    </p>
+                {% endif %}
+                <form method="post" action="{{ url_for('customer.admin_order_tracking', order_id=order.id) }}" class="admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="trackingNumber" class="form-label">Tracking number</label>
+                    <input type="text" id="trackingNumber" name="tracking_number" class="form-input" value="{{ order.tracking_number or '' }}">
+                    <label for="trackingCourier" class="form-label">Courier (optional)</label>
+                    <input type="text" id="trackingCourier" name="tracking_courier" class="form-input" value="{{ order.tracking_courier or '' }}">
+                    <button type="submit" class="btn btn-primary">Save tracking</button>
+                </form>
             </section>
         </div>
     </div>
