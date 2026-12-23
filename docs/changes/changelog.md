@@ -215,6 +215,12 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Tracking:** admin saves the tracking number and courier; the order becomes `shipped`; the customer order page shows the tracking number
 - **Order sheet:** now lists SKU, Meesho cost and margin
 
+## 2026-12-23 — Meesho stock and price sync
+- **Out of stock:** a clip now reads `availability`; out of stock sets stock 0, and a re-clip takes the linked shop product out of stock at once
+- **Change mark:** new `meesho_product.posted_stock` (migration `g4b5c6d7e8f9`); `/admin/meesho` shows `Changed: price, stock` when a posted product differs from Meesho
+- **Push changes:** new `POST /admin/meesho/<id>/sync` sets the shop price from the Meesho price and the product markup, and copies the stock
+- **Post fix:** posting an out-of-stock row keeps stock 0
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
