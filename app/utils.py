@@ -103,14 +103,32 @@ def build_order_sheet(order, items):
         'ITEMS',
     ]
 
+    cost_total = 0
+    has_cost = False
     for index, item in enumerate(items, start=1):
-        source = item.product.source_url or 'no supplier link'
-        lines.append(
-            str(index) + '. ' + item.product.name +
-            ' x' + str(item.quantity) + ' — ' + source
-        )
+        source = item.source_url or item.product.source_url or 'no supplier link'
+        sku = item.meesho_sku
+        linked = item.product.meesho_source[0] if item.product.meesho_source else None
+        if not sku and linked:
+            sku = linked.meesho_sku
+        cost = item.meesho_price
+        if cost is None:
+            cost = item.product.meesho_price
+        line = str(index) + '. ' + item.product.name + ' x' + str(item.quantity)
+        if sku:
+            line += ' | SKU ' + sku
+        if cost is not None:
+            has_cost = True
+            cost_total += cost * item.quantity
+            line += ' | Meesho Rs %.0f x %d = Rs %.0f' % (cost, item.quantity, cost * item.quantity)
+        lines.append(line + ' — ' + source)
 
     lines.append('')
+    if order.meesho_order_number:
+        lines.append('Meesho order: ' + order.meesho_order_number)
+    if has_cost:
+        lines.append('Meesho cost: Rs %.0f' % cost_total)
+        lines.append('Margin: Rs %.0f' % (order.total_amount - cost_total))
     lines.append('Total: Rs ' + ('%.0f' % order.total_amount))
     return '\n'.join(lines)
 
