@@ -86,6 +86,17 @@ def delivery_window(now=None):
     }
 
 
+def format_rupees(value):
+    """Format rupees with paise only when they are not zero."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 'Rs ' + str(value)
+    if number.is_integer():
+        return 'Rs %d' % int(number)
+    return 'Rs %.2f' % number
+
+
 def build_order_sheet(order, items):
     """Build a plain-text sheet for placing the order with the supplier."""
     placed = order.created_at
@@ -115,22 +126,23 @@ def build_order_sheet(order, items):
         cost = item.meesho_price
         if cost is None:
             cost = item.product.meesho_price
-        line = str(index) + '. ' + item.product.name + ' x' + str(item.quantity)
+        name = item.product_name or item.product.name
+        line = str(index) + '. ' + name + ' x' + str(item.quantity)
         if sku:
             line += ' | SKU ' + sku
         if cost is not None:
             has_cost = True
             cost_total += cost * item.quantity
-            line += ' | Meesho Rs %.0f x %d = Rs %.0f' % (cost, item.quantity, cost * item.quantity)
+            line += ' | Meesho ' + format_rupees(cost) + ' x %d = ' % item.quantity + format_rupees(cost * item.quantity)
         lines.append(line + ' — ' + source)
 
     lines.append('')
     if order.meesho_order_number:
         lines.append('Meesho order: ' + order.meesho_order_number)
     if has_cost:
-        lines.append('Meesho cost: Rs %.0f' % cost_total)
-        lines.append('Margin: Rs %.0f' % (order.total_amount - cost_total))
-    lines.append('Total: Rs ' + ('%.0f' % order.total_amount))
+        lines.append('Meesho cost: ' + format_rupees(cost_total))
+        lines.append('Margin: ' + format_rupees(order.total_amount - cost_total))
+    lines.append('Total: ' + format_rupees(order.total_amount))
     return '\n'.join(lines)
 
 
