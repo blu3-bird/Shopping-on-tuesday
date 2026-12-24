@@ -12,13 +12,14 @@ validated before being stored in the database.
 
 from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, SelectField, IntegerField, FloatField , TextAreaField
-from wtforms.validators import DataRequired, NumberRange, Length, Optional
+from wtforms.validators import DataRequired, InputRequired, NumberRange, Length, Optional
 
 from app.constants import CATEGORY_ANIME, CATEGORY_STATIONERY
 
 PRODUCT_CATEGORIES = [
     (CATEGORY_ANIME, 'Anime'),
-    (CATEGORY_STATIONERY, 'Stationery')
+    (CATEGORY_STATIONERY, 'Stationery'),
+    ('general', 'General'),
 ]
 
 class ProductForm(FlaskForm):
@@ -114,7 +115,7 @@ class ProductForm(FlaskForm):
     stock = IntegerField(
         'Stock',
         validators=[
-            DataRequired(message='Stock is empty'),
+            InputRequired(message='Stock is empty'),
             NumberRange(min=STOCK_MIN, message=f'Stock cannot be less than {STOCK_MIN}'),
         ],
         render_kw={"placeholder": "10"},
