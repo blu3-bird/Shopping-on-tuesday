@@ -24,6 +24,7 @@ def _make_order(product_id, quantity=1, days_ago=0):
         total_amount=199 * quantity,
         status="pending",
         payment_status="unpaid",
+        payment_method="prepaid",
         shipping_address="2 Test Street, Pune",
         created_at=datetime.utcnow() - timedelta(days=days_ago),
     )
