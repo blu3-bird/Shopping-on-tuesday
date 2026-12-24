@@ -19,3 +19,13 @@ def register_cli(app):
 
         released = release_stale_orders(hours=hours)
         click.echo(f'Released stock for {released} order(s).')
+
+    @app.cli.command('send-emails')
+    @click.option('--limit', default=50, show_default=True, type=int,
+                  help='Maximum queued messages to try in this run.')
+    def send_emails_command(limit):
+        """Send queued order email with a bounded retry."""
+        from app.services.mail import deliver_pending
+
+        result = deliver_pending(limit=limit)
+        click.echo(f"Sent {result['sent']} email(s); {result['failed']} failed.")
