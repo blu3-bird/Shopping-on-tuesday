@@ -238,6 +238,22 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Tracking email:** saving a tracking number sends the buyer the tracking number and courier
 - New `tests/test_order_notifications.py` covers the emails and the link
 
+## 2026-12-24 — Admin needs-action queue
+- Added `/admin/orders/needs-action` with links from the dashboard and order list.
+- Shows Meesho purchases awaiting action, missing tracking, and dispatch estimates that have passed; overdue orders appear first.
+- Uses the existing working-day calendar in IST and excludes cancelled/delivered/expired orders. Uses the stored dispatch date when present.
+- Added focused queue/access tests and plans 010 (queue) and 011 (business logic repairs).
+
+## 2026-12-24 — Business logic repairs
+- **Migration `h5c6d7e8f9a0`:** payment method, release time, expiry time, checkout key and dispatch date on orders; product name snapshot on order items; archive time on products; `email_outbox` table; unique cart lines after merging duplicates.
+- **Reservations and COD:** expiry releases stock once and marks the order `expired`; COD and bought orders do not expire; closed orders cannot be reopened; fulfilment writes are blocked on cancelled orders.
+- **Supplier sync:** price-only push keeps sold-out stock; supplier clips and admin edits write stock ledger rows; a cancel does not restock an out-of-stock supplier item.
+- **Checkout:** draft cart adds are rejected and checkout rechecks publication; a checkout key makes retries return the same order; number collisions retry; input validation; order row changes use row locks.
+- **Fulfilment and products:** purchase/dispatch times are kept; unchanged tracking sends no new email; zero stock and `general` category edits work; stored `Product.price` is the charged price.
+- **Order email:** checkout and tracking email go to `email_outbox` and are sent by `flask send-emails` with bounded retries; logs hide bodies and recipients; `PUBLIC_BASE_URL` sets admin links.
+- **History and copy:** order lines keep the product name; products used by orders are archived instead of deleted; dispatch date is stored at checkout; PIN copy only confirms the PIN format.
+- New `tests/test_logic_repairs.py` and updated notification tests cover these repairs. Deferred: Numeric money migration and historical stock repair.
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
