@@ -46,7 +46,7 @@
                         {% set sku = item.meesho_sku or (linked.meesho_sku if linked else none) %}
                         {% set cost = item.meesho_price if item.meesho_price is not none else item.product.meesho_price %}
                         <tr>
-                            <td data-label="Product">{{ item.product.name }}</td>
+                            <td data-label="Product">{{ item.product_name or item.product.name }}</td>
                             <td data-label="SKU">{{ sku or '—' }}</td>
                             <td data-label="Qty">{{ item.quantity }}</td>
                             <td data-label="Price">{{ item.price|inr }}</td>
