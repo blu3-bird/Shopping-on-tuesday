@@ -26,6 +26,9 @@
                 <p><strong>Name:</strong> {{ order.customer_name }}</p>
                 <p><strong>Email:</strong> {{ order.customer_email }}</p>
                 <p><strong>Phone:</strong> {{ order.customer_phone }}</p>
+                {% if whatsapp_url %}
+                    <p><a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Send WhatsApp update</a></p>
+                {% endif %}
                 <p><strong>Shipping Address:</strong></p>
                 <p>{{ order.shipping_address }}</p>
             </div>
