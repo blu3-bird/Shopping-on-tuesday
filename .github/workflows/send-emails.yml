@@ -1,0 +1,52 @@
+name: Send queued order emails
+
+# Order email is saved in the database so checkout never waits for SMTP.
+# This job sends pending messages with a bounded retry, every 15 minutes.
+# The task is `flask send-emails`; see app/cli.py.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    name: send queued emails
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pip install "poetry>=2.0,<3"
+
+      - name: Install dependencies
+        run: poetry install --no-root --only main --no-interaction
+
+      - name: Send queued emails
+        env:
+          FLASK_APP: "app:create_app('production')"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY || 'send-emails-task' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not set; nothing to send."
+            exit 0
+          fi
+          poetry run flask send-emails
