@@ -64,6 +64,7 @@ class Product(db.Model):
     # `published` is the default, so an old row keeps showing.
     slug = db.Column(db.String(120), unique=True, index=True)
     status = db.Column(db.String(20), nullable=False, default='published', index=True)
+    archived_at = db.Column(db.DateTime)
 
     images = db.relationship('ProductImage',backref='product',lazy='dynamic',cascade='all, delete-orphan',order_by = 'ProductImage.display_order')
 
@@ -112,14 +113,11 @@ class Product(db.Model):
     
     @property
     def selling_price(self):
+        """The price a shopper pays. `price` is the one stored price.
+
+        Meesho posting and sync set `price` from the supplier cost and markup.
+        An admin price edit sets `price` too, so the edit is the charged price.
         """
-        Calculate selling price based on Meesho price and markup percentage.
-        
-        Returns:
-            float: Selling price = meesho_price * (1 + markup_percentage / 100)
-        """
-        if self.meesho_price and self.markup_percentage:
-            return round(self.meesho_price * (1 + self.markup_percentage / 100), 2)
         return self.price
     
     @property
@@ -221,6 +219,30 @@ class StockMove(db.Model):
 
     def __repr__(self):
         return f'<StockMove {self.reason} {self.delta:+d} for {self.product_id}>'
+
+
+class EmailOutbox(db.Model):
+    """One email queued in the database and sent later with a bounded retry.
+
+    `event_key` names one event, for example `order:12:placed:buyer`, so a
+    retry cannot queue or send the same message twice.
+    """
+
+    __tablename__ = 'email_outbox'
+
+    id = db.Column(db.Integer, primary_key=True)
+    to_address = db.Column(db.String(200), nullable=False)
+    subject = db.Column(db.String(300), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    event_key = db.Column(db.String(120), unique=True)
+    status = db.Column(db.String(20), nullable=False, default='pending', index=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_error = db.Column(db.String(300))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    sent_at = db.Column(db.DateTime)
+
+    def __repr__(self):
+        return f'<EmailOutbox {self.id} {self.status} to {self.to_address}>'
 
 
 def password_tag(password_hash):
@@ -340,6 +362,10 @@ class CartItem(db.Model):
     # Relationships
     product = db.relationship('Product', backref='cart_items')
 
+    __table_args__ = (
+        db.UniqueConstraint('cart_id', 'product_id', name='uq_cart_item_cart_product'),
+    )
+
     @property
     def subtotal(self):
         """Calculate line item subtotal."""
@@ -382,6 +408,16 @@ class Order(db.Model):
     status = db.Column(db.String(20), default='pending')
     payment_status = db.Column(db.String(20), default='unpaid')
     shipping_address = db.Column(db.Text, nullable=False)
+    # COD orders do not expire as failed payments. Old rows default to COD.
+    payment_method = db.Column(db.String(20), nullable=False, default='cod', server_default='cod')
+    # Set once when the units are returned, so a cancel cannot return them again.
+    stock_released_at = db.Column(db.DateTime)
+    # Unpaid prepaid orders become `expired` and leave the action queue.
+    expired_at = db.Column(db.DateTime)
+    # One key per checkout form, so a retry returns the same order.
+    checkout_key = db.Column(db.String(64), unique=True)
+    # Dispatch estimate fixed at checkout time.
+    dispatch_date = db.Column(db.Date)
     # Handoff to Meesho: one Meesho order can cover more than one shop item.
     meesho_order_number = db.Column(db.String(80))
     bought_at = db.Column(db.DateTime)
@@ -425,7 +461,9 @@ class OrderItem(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Float, nullable=False)
-    # Meesho data at order time, so later edits do not change the record.
+    # Product title and Meesho data at order time, so later edits do not change
+    # the record.
+    product_name = db.Column(db.String(200))
     meesho_sku = db.Column(db.String(80))
     meesho_price = db.Column(db.Float)
     source_url = db.Column(db.String(500))

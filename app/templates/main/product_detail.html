@@ -187,7 +187,7 @@
                     <button type="button" class="btn btn-outline btn-sm" onclick="checkPincode()">Check</button>
                 </div>
                 <p id="delivery-message" class="delivery-message" aria-live="polite">
-                    We ship to every PIN code in India. This check gives an estimate only.
+                    We ship across India. This check only confirms the PIN format; delivery and COD are confirmed when we pack your order.
                 </p>
             </div>
         </section>
@@ -227,7 +227,7 @@
         <summary>Delivery and returns</summary>
         <div class="pd-accordion-body">
             <p>We pack in 1 working day. The parcel arrives in 3 to 6 working days.</p>
-            <p>Cash on delivery is available on every order. Return unused items within 7 days.</p>
+            <p>Cash on delivery is offered on most PIN codes. Return unused items within 7 days.</p>
         </div>
     </details>
 </section>
@@ -325,8 +325,8 @@
             message.innerText = 'Enter a valid 6-digit PIN code.';
             message.style.color = 'var(--drop)';
         } else {
-            message.innerText = 'We deliver to ' + pincode + '. Arrival is about ' +
-                input.dataset.arrival + '. COD is available.';
+            message.innerText = 'PIN code format is valid. Arrival is about ' +
+                input.dataset.arrival + '. Delivery and COD are confirmed when we pack your order.';
             message.style.color = 'var(--ink)';
         }
     }

@@ -63,6 +63,10 @@
     <section class="dashboard-section">
         <h2 class="section-title">Quick Actions</h2>
         <div class="quick-actions">
+            <a href="{{ url_for('customer.admin_order_actions') }}" class="action-card">
+                <span class="action-icon">📦</span>
+                <span class="action-text">Orders needing action</span>
+            </a>
             <a href="{{ url_for('admin.add_product') }}" class="action-card">
                 <span class="action-icon">➕</span>
                 <span class="action-text">Add Product</span>

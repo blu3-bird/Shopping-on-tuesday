@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Needs Action - Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-form-container">
+    <div class="admin-form-header">
+        <h1>Needs action ({{ rows | length }})</h1>
+        <a href="{{ url_for('customer.admin_orders') }}" class="btn btn-outline">All orders</a>
+    </div>
+    <p>Overdue orders come first, then oldest first. Open an order to save its Meesho purchase or tracking number.</p>
+    <p>Dispatch is overdue after the estimated dispatch day ends in IST. The estimate uses the 4 pm cutoff and Monday–Friday working days. Unpaid orders are included; check payment and COD details before buying.</p>
+    {% if not rows %}
+        <div class="empty-cart"><p>No orders need action.</p></div>
+    {% else %}
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Needs action</th>
+                    <th>Est. dispatch (IST)</th>
+                    <th>Status / payment</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td><strong>{{ row.order.order_number }}</strong></td>
+                        <td data-label="Customer">{{ row.order.customer_name }}</td>
+                        <td data-label="Needs action">
+                            <div>{% for reason in row.reasons %}<div>{{ reason }}</div>{% endfor %}</div>
+                        </td>
+                        <td data-label="Est. dispatch (IST)">{{ row.dispatch_date.strftime('%d %b %Y') if row.dispatch_date else 'Unknown' }}</td>
+                        <td data-label="Status / payment">{{ row.order.status }} / {{ row.order.payment_status }}</td>
+                        <td data-label="Action"><a href="{{ url_for('customer.admin_order_detail', order_id=row.order.id) }}" class="btn btn-sm btn-outline">Open order</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>
+{% endblock %}

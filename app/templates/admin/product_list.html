@@ -63,6 +63,8 @@
                             <td>
                                 {% if product.is_published %}
                                     <span class="stock-tag in-stock">Live</span>
+                                {% elif product.archived_at %}
+                                    <span class="stock-tag out-of-stock">Archived</span>
                                 {% else %}
                                     <span class="stock-tag low-stock">{{ product.status|capitalize }}</span>
                                 {% endif %}

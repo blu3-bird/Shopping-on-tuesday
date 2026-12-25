@@ -1,8 +1,9 @@
-"""Tests for new-order emails and the WhatsApp update link."""
+"""Tests for order emails, the outbox and the WhatsApp update link."""
 
 from urllib.parse import unquote
 
-from app.models import MeeshoProduct, Order, db
+from app.models import EmailOutbox, MeeshoProduct, Order, db
+from app.services.mail import deliver_pending
 from app.utils import whatsapp_update_url
 
 CHECKOUT = {
@@ -13,19 +14,7 @@ CHECKOUT = {
 }
 
 
-def _capture_mail(monkeypatch):
-    sent = []
-
-    def fake(to, subject, body):
-        sent.append({"to": to, "subject": subject, "body": body})
-        return True
-
-    monkeypatch.setattr("app.customer.routes.send_email", fake)
-    return sent
-
-
-def _place_order(app, client, monkeypatch):
-    sent = _capture_mail(monkeypatch)
+def _place_order(app, client):
     with app.app_context():
         db.session.add(
             MeeshoProduct(
@@ -41,32 +30,67 @@ def _place_order(app, client, monkeypatch):
     client.post("/checkout", data=CHECKOUT)
     with app.app_context():
         order = Order.query.one()
-        return sent, order.id, order.order_number
+        return order.id, order.order_number
 
 
-def test_checkout_emails_owner_sheet_and_buyer_confirmation(app, client, monkeypatch):
-    sent, order_id, number = _place_order(app, client, monkeypatch)
+def test_checkout_queues_owner_sheet_and_buyer_confirmation(app, client):
+    order_id, number = _place_order(app, client)
 
+    with app.app_context():
+        rows = EmailOutbox.query.all()
+        assert len(rows) == 2
+        owner = next(row for row in rows if row.to_address == app.config["SITE_OWNER_EMAIL"])
+        buyer = next(row for row in rows if row.to_address == "handoff@example.com")
+
+        assert number in owner.subject
+        assert "SKU MSKU-1" in owner.body
+        assert "https://www.meesho.com/x/p/1" in owner.body
+        assert "Meesho cost: Rs 150" in owner.body
+        assert f"/admin/orders/{order_id}" in owner.body
+
+        assert number in buyer.subject
+        assert "Naruto Akatsuki Keychain x1" in buyer.body
+        assert "Total: Rs 199" in buyer.body
+        assert "4 Clip Road, Pune" in buyer.body
+        assert "Meesho" not in buyer.body
+        assert "MSKU-1" not in buyer.body
+
+
+def test_deliver_pending_sends_queued_mail_once(app, client, monkeypatch):
+    _place_order(app, client)
+    sent = []
+
+    def fake(to, subject, body):
+        sent.append(to)
+        return True
+
+    monkeypatch.setattr("app.services.mail.send_email", fake)
+
+    assert deliver_pending() == {"sent": 2, "failed": 0}
     assert len(sent) == 2
-    owner = next(m for m in sent if m["to"] == app.config["SITE_OWNER_EMAIL"])
-    buyer = next(m for m in sent if m["to"] == "handoff@example.com")
+    with app.app_context():
+        rows = EmailOutbox.query.all()
+        assert all(row.status == "sent" and row.sent_at is not None for row in rows)
 
-    assert number in owner["subject"]
-    assert "SKU MSKU-1" in owner["body"]
-    assert "https://www.meesho.com/x/p/1" in owner["body"]
-    assert "Meesho cost: Rs 150" in owner["body"]
-    assert f"/admin/orders/{order_id}" in owner["body"]
-
-    assert number in buyer["subject"]
-    assert "Naruto Akatsuki Keychain x1" in buyer["body"]
-    assert "Total: Rs 199" in buyer["body"]
-    assert "4 Clip Road, Pune" in buyer["body"]
-    assert "Meesho" not in buyer["body"]
-    assert "MSKU-1" not in buyer["body"]
+    assert deliver_pending() == {"sent": 0, "failed": 0}
+    assert len(sent) == 2
 
 
-def test_admin_order_page_has_whatsapp_update_link(app, client, auth, monkeypatch):
-    _, order_id, number = _place_order(app, client, monkeypatch)
+def test_deliver_pending_retries_are_bounded(app, client, monkeypatch):
+    _place_order(app, client)
+    monkeypatch.setattr("app.services.mail.send_email", lambda *args: False)
+
+    assert deliver_pending(max_attempts=2) == {"sent": 0, "failed": 2}
+    assert deliver_pending(max_attempts=2) == {"sent": 0, "failed": 2}
+    assert deliver_pending(max_attempts=2) == {"sent": 0, "failed": 0}
+    with app.app_context():
+        rows = EmailOutbox.query.all()
+        assert all(row.status == "failed" and row.attempts == 2 for row in rows)
+        assert all("Gave up" in (row.last_error or "") for row in rows)
+
+
+def test_admin_order_page_has_whatsapp_update_link(app, client, auth):
+    order_id, number = _place_order(app, client)
 
     auth()
     page = client.get(f"/admin/orders/{order_id}")
@@ -89,22 +113,38 @@ def test_admin_order_page_has_whatsapp_update_link(app, client, auth, monkeypatc
     assert "Delhivery" in message
 
 
-def test_saving_tracking_emails_the_buyer(app, client, auth, monkeypatch):
-    sent, order_id, number = _place_order(app, client, monkeypatch)
-    sent.clear()
+def test_saving_tracking_queues_the_buyer_email_once(app, client, auth):
+    order_id, number = _place_order(app, client)
 
     auth()
     client.post(
         f"/admin/orders/{order_id}/tracking",
         data={"tracking_number": "TRK-9", "tracking_courier": "Delhivery"},
     )
+    with app.app_context():
+        rows = EmailOutbox.query.filter(EmailOutbox.subject.like("Tracking%")).all()
+        assert len(rows) == 1
+        mail = rows[0]
+        assert mail.to_address == "handoff@example.com"
+        assert number in mail.subject
+        assert "Tracking number: TRK-9" in mail.body
+        assert "Courier: Delhivery" in mail.body
 
-    assert len(sent) == 1
-    mail = sent[0]
-    assert mail["to"] == "handoff@example.com"
-    assert number in mail["subject"]
-    assert "Tracking number: TRK-9" in mail["body"]
-    assert "Courier: Delhivery" in mail["body"]
+    # Saving the same tracking again does not queue a second message.
+    client.post(
+        f"/admin/orders/{order_id}/tracking",
+        data={"tracking_number": "TRK-9", "tracking_courier": "Delhivery"},
+    )
+    with app.app_context():
+        assert EmailOutbox.query.filter(EmailOutbox.subject.like("Tracking%")).count() == 1
+
+    # A changed courier sends one new update.
+    client.post(
+        f"/admin/orders/{order_id}/tracking",
+        data={"tracking_number": "TRK-9", "tracking_courier": "BlueDart"},
+    )
+    with app.app_context():
+        assert EmailOutbox.query.filter(EmailOutbox.subject.like("Tracking%")).count() == 2
 
 
 def test_whatsapp_update_url_handles_phone_formats():

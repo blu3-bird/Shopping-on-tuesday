@@ -56,6 +56,10 @@ class Config:
         SITE_OWNER_NAME = os.environ.get('SITE_OWNER_NAME') or 'Pardeep Singh'
         SITE_OWNER_EMAIL = os.environ.get('SITE_OWNER_EMAIL') or 'youaregifted@myyahoo.com'
 
+        # Public site origin for links in emails, for example
+        # https://shopping-on-tuesday.onrender.com. Empty uses the request host.
+        PUBLIC_BASE_URL = (os.environ.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
+
         UPLOAD_FOLDER = os.path.join(basedir,'app','static','uploads')
 
         MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5mb

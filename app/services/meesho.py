@@ -15,6 +15,7 @@ from flask import current_app
 from app import db
 from app.models import MeeshoProduct, Product, ProductImage
 from app.services.products import make_slug
+from app.services.stock import set_stock
 
 DEFAULT_MARKUP = 20.0
 MAX_IMAGES = 10
@@ -141,7 +142,7 @@ def save_clip(data):
 
     # An out-of-stock clip takes the linked shop product out of stock at once.
     if row.product_id and row.stock == 0 and row.product:
-        row.product.stock = 0
+        set_stock(row.product_id, 0, reason='supplier')
         row.posted_stock = 0
 
     db.session.add(row)
@@ -223,7 +224,12 @@ def product_changes(row):
 
 
 def sync_product(row):
-    """Push the Meesho price and stock to the linked shop product."""
+    """Push the Meesho price and a changed availability to the shop product.
+
+    A price-only push leaves stock unchanged, so a sold-out product keeps its
+    stock count. Stock is copied only when the clip stock differs from the
+    stock posted last time.
+    """
     if not row.product_id or row.product is None:
         return None
     product = row.product
@@ -231,8 +237,12 @@ def sync_product(row):
         product.meesho_price = row.meesho_price
         markup = product.markup_percentage if product.markup_percentage is not None else DEFAULT_MARKUP
         product.price = selling_price(row.meesho_price, markup)
-    product.stock = row.stock if row.stock is not None else 0
-    row.posted_stock = product.stock
+    posted_stock = row.posted_stock if row.posted_stock is not None else (product.stock or 0)
+    if row.stock is not None and row.stock != posted_stock:
+        set_stock(product.id, row.stock, reason='supplier')
+        row.posted_stock = row.stock
+    elif row.posted_stock is None:
+        row.posted_stock = posted_stock
     product.last_synced = datetime.utcnow()
     db.session.commit()
     return product

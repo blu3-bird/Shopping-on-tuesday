@@ -13,6 +13,8 @@ to perform CRUD operations. Proper error handling and database transaction safet
 are implemented for all write operations.
 """
 
+from datetime import datetime
+
 from flask import redirect, render_template, flash, url_for, request, jsonify
 from flask_login import login_required
 from app.admin import admin
@@ -180,6 +182,14 @@ def delete_product(product_id):
     product = Product.query.get_or_404(product_id)
 
     product_name = product.name
+
+    # Keep a product that old orders point at, so order history stays intact.
+    if product.order_items:
+        product.status = 'archived'
+        product.archived_at = datetime.utcnow()
+        db.session.commit()
+        flash(f'Product {product_name} is archived because old orders use it.', 'success')
+        return redirect(url_for('admin.products_list'))
 
     try:
         db.session.delete(product)

@@ -44,7 +44,7 @@
                     <tbody>
                         {% for item in items %}
                         <tr>
-                            <td data-label="Product">{{ item.product.name }}</td>
+                            <td data-label="Product">{{ item.product_name or item.product.name }}</td>
                             <td data-label="Qty">{{ item.quantity }}</td>
                             <td data-label="Price">{{ item.price|inr }}</td>
                             <td data-label="Subtotal">{{ item.subtotal|inr }}</td>

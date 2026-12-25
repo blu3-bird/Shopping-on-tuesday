@@ -8,9 +8,10 @@ cannot show up in the shop by mistake.
 """
 
 import re
+import uuid
 
 from app import db
-from app.models import Product, ProductImage
+from app.models import Product, ProductImage, StockMove
 
 STATUS_DRAFT = 'draft'
 STATUS_PUBLISHED = 'published'
@@ -54,6 +55,7 @@ def save_product(
     is_new = product is None
     if is_new:
         product = Product()
+    old_stock = None if is_new else (product.stock or 0)
 
     product.name = form.name.data
     product.description = form.description.data
@@ -76,6 +78,17 @@ def save_product(
 
     db.session.add(product)
     db.session.flush()
+
+    new_stock = product.stock or 0
+    if old_stock is not None and old_stock != new_stock:
+        db.session.add(
+            StockMove(
+                product_id=product.id,
+                delta=new_stock - old_stock,
+                reason='manual',
+                ref=f'product:{product.id}:manual:{uuid.uuid4().hex[:12]}',
+            )
+        )
 
     for image_id in delete_image_ids:
         image = db.session.get(ProductImage, int(image_id))
