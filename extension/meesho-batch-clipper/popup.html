@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meesho Batch Clip</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="pop-header">
+    <div class="pop-mark" aria-hidden="true">SOT</div>
+    <div>
+      <h1>Meesho Batch Clip</h1>
+      <p>Send this page's products to your store.</p>
+    </div>
+  </header>
+
+  <main class="pop-body">
+    <p id="page-status" class="pop-status">Checking this tab...</p>
+
+    <button type="button" id="clip-button" class="pop-button" disabled>Clip this page</button>
+
+    <p id="result" class="pop-result" role="status" aria-live="polite"></p>
+
+    <details class="pop-settings">
+      <summary>Store clip page URL</summary>
+      <label for="store-url">Clip page</label>
+      <input type="url" id="store-url" placeholder="https://shopping-on-tuesday.onrender.com/admin/meesho/clip">
+      <button type="button" id="save-url" class="pop-button pop-button-small">Save URL</button>
+      <p class="pop-hint">Open this store and log in as admin in this browser first. The clip preview opens in a new tab.</p>
+    </details>
+
+    <p class="pop-hint">Works on Meesho search and category pages. Scroll down to load more products before clipping.</p>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
