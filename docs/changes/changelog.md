@@ -254,6 +254,12 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **History and copy:** order lines keep the product name; products used by orders are archived instead of deleted; dispatch date is stored at checkout; PIN copy only confirms the PIN format.
 - New `tests/test_logic_repairs.py` and updated notification tests cover these repairs. Deferred: Numeric money migration and historical stock repair.
 
+## 2026-12-29 — Meesho batch clip Chrome extension
+- **Batch save:** new `POST /admin/meesho/clip/batch` saves many clips in one request, one row at a time; bad rows are reported and do not stop the rest. New `save_clips()` service and batch limit of 200.
+- **Clip page:** `/admin/meesho/clip` now reads `#batch=` links, shows a checkbox preview of all products, and saves the selected ones with a result summary.
+- **Chrome extension:** new free Manifest V3 extension in `extension/meesho-batch-clipper`. It reads Meesho search/category pages (JSON-LD, `__NEXT_DATA__`, and visible product cards), dedupes by SKU, and opens the clip page with the batch.
+- **Docs and tests:** extension README, admin list hint, and batch/extension tests.
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
