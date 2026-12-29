@@ -320,6 +320,22 @@ def meesho_clip():
     return render_template('admin/meesho_clip.html')
 
 
+@admin.route('/meesho/clip/batch', methods=['POST'])
+@admin_required
+@login_required
+def meesho_batch_clip():
+    """Save many clipped Meesho products in one request."""
+    from app.services import meesho as meesho_service
+
+    payload = request.get_json(silent=True)
+    items = payload.get('products') if isinstance(payload, dict) else None
+    try:
+        result = meesho_service.save_clips(items)
+    except ValueError as err:
+        return jsonify(ok=False, error=str(err)), 400
+    return jsonify(ok=True, **result)
+
+
 @admin.route('/meesho/post', methods=['POST'])
 @admin_required
 @login_required
