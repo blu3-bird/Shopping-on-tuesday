@@ -47,5 +47,19 @@ jobs:
       - name: Install dependencies
         run: poetry install --with dev --no-interaction
 
+      - name: Check PostgreSQL upgrade for scheduled jobs
+        env:
+          DATABASE_URL: postgresql+psycopg2://shopping:shopping@127.0.0.1:5433/shopping_on_tuesday_migration_test
+          FLASK_CONFIG: production
+          SMTP_HOST: 127.0.0.1
+          SMTP_PORT: "1"
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U shopping shopping_on_tuesday_migration_test
+          poetry run flask --app run.py db upgrade g4b5c6d7e8f9
+          poetry run flask --app run.py db upgrade
+          poetry run flask --app "app:create_app('production')" release-stale-orders
+          poetry run flask --app "app:create_app('production')" send-emails
+
       - name: Run tests
         run: poetry run pytest -q
