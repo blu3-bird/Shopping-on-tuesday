@@ -2,6 +2,8 @@
 
 from urllib.parse import unquote
 
+import pytest
+
 from app.models import EmailOutbox, MeeshoProduct, Order, db
 from app.services.mail import deliver_pending
 from app.utils import whatsapp_update_url
@@ -58,6 +60,7 @@ def test_checkout_queues_owner_sheet_and_buyer_confirmation(app, client):
 
 def test_deliver_pending_sends_queued_mail_once(app, client, monkeypatch):
     _place_order(app, client)
+    monkeypatch.setenv("SMTP_HOST", "smtp.example")
     sent = []
 
     def fake(to, subject, body):
@@ -78,6 +81,7 @@ def test_deliver_pending_sends_queued_mail_once(app, client, monkeypatch):
 
 def test_deliver_pending_retries_are_bounded(app, client, monkeypatch):
     _place_order(app, client)
+    monkeypatch.setenv("SMTP_HOST", "smtp.example")
     monkeypatch.setattr("app.services.mail.send_email", lambda *args: False)
 
     assert deliver_pending(max_attempts=2) == {"sent": 0, "failed": 2}
@@ -163,3 +167,13 @@ def test_whatsapp_update_url_handles_phone_formats():
 
     order.customer_phone = "123"
     assert whatsapp_update_url(order) is None
+
+
+def test_missing_smtp_does_not_consume_outbox_attempts(app, client, monkeypatch):
+    _place_order(app, client)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    with pytest.raises(RuntimeError, match="SMTP_HOST"):
+        deliver_pending()
+    with app.app_context():
+        assert all(row.attempts == 0 and row.status == "pending"
+                   for row in EmailOutbox.query.all())
