@@ -146,6 +146,17 @@ docker exec shopping-postgres createdb -U shopping shopping_on_tuesday_test
 
 The test database name must end with `_test`, because each test drops its tables. Set `TEST_DATABASE_URL` to use another Postgres database. The tests cover the public pages, the cart and checkout flow, admin login, the price filter, and the Tuesday Drop design rules. GitHub Actions starts the same Postgres container for every pull request to `main` (`.github/workflows/tests.yml`).
 
+## 🧩 Meesho batch clip Chrome extension
+
+The free extension lives in `extension/meesho-batch-clipper`. It sends every product on a Meesho search or category page to `/admin/meesho/clip` in one click.
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and pick `extension/meesho-batch-clipper`.
+3. Log in to your store as admin, open a Meesho search or category page, click the extension icon, and click **Clip this page**.
+4. Confirm the products on the clip preview page, then post them from `/admin/meesho`.
+
+See `extension/meesho-batch-clipper/README.md` for details and limits.
+
 ## How to make changes:
 
 9. **Create** a new branch: `git checkout -b feature/your-feature`
