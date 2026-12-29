@@ -16,6 +16,7 @@
 
     <div id="meesho-clip"
          data-save-url="{{ url_for('admin.meesho_clip') }}"
+         data-batch-url="{{ url_for('admin.meesho_batch_clip') }}"
          data-list-url="{{ url_for('admin.meesho_list') }}"
          data-csrf="{{ csrf_token() }}">
 
@@ -62,6 +63,39 @@
                     <button type="button" id="clip-save" class="btn btn-primary" disabled>Save to Meesho List</button>
                 </div>
             </div>
+        </div>
+
+        <div id="batch-preview" hidden>
+            <div class="admin-form-hint" style="margin-bottom: 16px;">
+                <p><strong>Batch clip preview:</strong> tick the products you want, then save them to the Meesho list.</p>
+            </div>
+            <div class="admin-list-header" style="margin-bottom: 12px;">
+                <h2 id="batch-heading" style="margin: 0; font-size: 1.3rem;">Products</h2>
+                <span class="result-count" id="batch-count"></span>
+            </div>
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Pick</th>
+                            <th>Image</th>
+                            <th>Product</th>
+                            <th>Meesho Price</th>
+                            <th>Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batch-rows"></tbody>
+                </table>
+            </div>
+            <div class="form-group">
+                <button type="button" id="batch-save" class="btn btn-primary">Save selected to Meesho List</button>
+                <span id="batch-progress" class="form-hint" aria-live="polite"></span>
+            </div>
+            <div class="alert alert-success" id="batch-result" hidden></div>
+            <div class="alert alert-error" id="batch-errors" hidden></div>
+            <p id="batch-done-link" hidden>
+                <a href="{{ url_for('admin.meesho_list') }}" class="btn btn-outline">Open Meesho Products →</a>
+            </p>
         </div>
     </div>
 
