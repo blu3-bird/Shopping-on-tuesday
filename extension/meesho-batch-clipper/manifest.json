@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Meesho Batch Clip for Shopping On Tuesday",
+  "version": "1.0.0",
+  "description": "Send every Meesho product on a search or category page to your store's Meesho clip list in one click.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://meesho.com/*",
+    "https://*.meesho.com/*"
+  ],
+  "action": {
+    "default_title": "Batch clip Meesho products",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
