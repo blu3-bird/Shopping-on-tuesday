@@ -42,7 +42,7 @@ def send_email(to, subject, body):
         message['Subject'] = subject
         message.set_content(body)
 
-        port = int(os.environ.get('SMTP_PORT', '587'))
+        port = int(os.environ.get('SMTP_PORT') or '587')
         with smtplib.SMTP(host, port, timeout=10) as server:
             server.starttls()
             user = os.environ.get('SMTP_USER')
@@ -79,22 +79,27 @@ def queue_email(to, subject, body, event_key=None):
 
 def deliver_pending(max_attempts=MAX_ATTEMPTS, limit=50):
     """Send queued email with a bounded number of tries. Return counts."""
-    rows = (
-        EmailOutbox.query
-        .filter(
-            EmailOutbox.status.in_(('pending', 'failed')),
-            EmailOutbox.attempts < max_attempts,
-        )
-        .order_by(EmailOutbox.id.asc())
-        .limit(limit)
-        .with_for_update(skip_locked=True)
-        .all()
-    )
+    if not os.environ.get('SMTP_HOST', '').strip():
+        raise RuntimeError('SMTP_HOST is not set; queued emails were not changed')
 
+    # Snapshot IDs so a failed message is tried only once per invocation.
+    ids = [row.id for row in (
+        db.session.query(EmailOutbox.id)
+        .filter(EmailOutbox.status.in_(('pending', 'failed')),
+                EmailOutbox.attempts < max_attempts)
+        .order_by(EmailOutbox.id.asc()).limit(limit).all()
+    )]
     sent = 0
     failed = 0
-    for row in rows:
-        row.attempts = (row.attempts or 0) + 1
+    for row_id in ids:
+        row = (EmailOutbox.query.filter_by(id=row_id)
+               .filter(EmailOutbox.status.in_(('pending', 'failed')),
+                       EmailOutbox.attempts < max_attempts)
+               .with_for_update(skip_locked=True).first())
+        if row is None:
+            db.session.rollback()
+            continue
+        row.attempts += 1
         try:
             ok = send_email(row.to_address, row.subject, row.body)
         except Exception:  # noqa: BLE001 - a mail error must not stop the batch
@@ -107,12 +112,8 @@ def deliver_pending(max_attempts=MAX_ATTEMPTS, limit=50):
         else:
             row.status = 'failed'
             failed += 1
-            if row.attempts >= max_attempts:
-                row.last_error = f'Gave up after {row.attempts} tries'
-            elif not os.environ.get('SMTP_HOST', '').strip():
-                row.last_error = 'SMTP_HOST is not set'
-            else:
-                row.last_error = 'Send failed; will retry'
-
-    db.session.commit()
+            row.last_error = (f'Gave up after {row.attempts} tries'
+                              if row.attempts >= max_attempts else 'Send failed; will retry')
+        # Persist each result before attempting the next message.
+        db.session.commit()
     return {'sent': sent, 'failed': failed}

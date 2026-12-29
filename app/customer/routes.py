@@ -176,6 +176,7 @@ def cart_add(product_id):
     """Add a product to the cart."""
     product = published_query().filter(Product.id == product_id).first_or_404()
     cart = _get_or_create_cart()
+    cart = db.session.query(Cart).filter_by(id=cart.id).with_for_update().one()
 
     if (product.stock or 0) <= 0:
         flash(f'{product.name} is out of stock', 'error')
@@ -211,8 +212,9 @@ def cart_add(product_id):
 @customer.route('/cart/remove/<int:item_id>', methods=['POST'])
 def cart_remove(item_id):
     """Remove an item from the cart."""
-    item = CartItem.query.get_or_404(item_id)
     cart = _get_or_create_cart()
+    cart = db.session.query(Cart).filter_by(id=cart.id).with_for_update().one()
+    item = CartItem.query.get_or_404(item_id)
     if item.cart_id != cart.id:
         flash('Unauthorized', 'error')
         return redirect(url_for('customer.cart'))
@@ -227,8 +229,9 @@ def cart_remove(item_id):
 @customer.route('/cart/update/<int:item_id>', methods=['POST'])
 def cart_update(item_id):
     """Update item quantity in cart."""
-    item = CartItem.query.get_or_404(item_id)
     cart = _get_or_create_cart()
+    cart = db.session.query(Cart).filter_by(id=cart.id).with_for_update().one()
+    item = CartItem.query.get_or_404(item_id)
     if item.cart_id != cart.id:
         flash('Unauthorized', 'error')
         return redirect(url_for('customer.cart'))
@@ -291,10 +294,18 @@ def checkout():
         if checkout_key:
             existing = Order.query.filter_by(checkout_key=checkout_key).first()
             if existing is not None:
+                if session.get('checkout_key') == checkout_key:
+                    _remember_placed_order(existing.id)
                 return redirect(url_for('customer.order_detail', order_id=existing.id))
 
-        # Lock the cart row, so two submits cannot read the same lines twice.
+        # Recheck the key after waiting: the first submit may have committed.
         cart = db.session.query(Cart).filter(Cart.id == cart.id).with_for_update().one()
+        if checkout_key:
+            existing = Order.query.filter_by(checkout_key=checkout_key).first()
+            if existing is not None:
+                if session.get('checkout_key') == checkout_key:
+                    _remember_placed_order(existing.id)
+                return redirect(url_for('customer.order_detail', order_id=existing.id))
         items = cart.items.all()
         if not items:
             flash('Your cart is empty', 'error')
@@ -316,7 +327,7 @@ def checkout():
             )
 
         unavailable = [
-            item.product.name for item in items
+            item.product.name if item.product else 'Removed product' for item in items
             if not item.product or not item.product.is_published
         ]
         if unavailable:
@@ -375,7 +386,10 @@ def checkout():
                     db.session.flush()
                 order = candidate
                 break
-            except IntegrityError:
+            except IntegrityError as exc:
+                # Only an order-number collision is safe to retry.
+                if getattr(getattr(exc.orig, 'diag', None), 'constraint_name', None) != 'order_order_number_key':
+                    raise
                 continue
         if order is None:
             db.session.rollback()

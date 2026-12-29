@@ -46,7 +46,7 @@ jobs:
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is not set; nothing to send."
-            exit 0
+            echo "DATABASE_URL secret is not set; queued emails cannot be sent."
+            exit 1
           fi
           poetry run flask send-emails
