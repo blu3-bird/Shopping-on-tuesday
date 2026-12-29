@@ -1,0 +1,104 @@
+:root {
+  --ink: #0a0a0a;
+  --paper: #ffffff;
+  --shelf: #f2efe8;
+  --drop: #ff3b00;
+  --muted: #666;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 320px;
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.pop-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom: 4px solid var(--drop);
+}
+
+.pop-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--paper);
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.pop-header h1 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pop-header p {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: #ddd;
+}
+
+.pop-body { padding: 14px; }
+
+.pop-status,
+.pop-result,
+.pop-hint {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.pop-status { margin: 0 0 12px; color: var(--muted); }
+.pop-result { min-height: 1.2em; margin: 10px 0 0; font-weight: 600; }
+.pop-result.error { color: var(--drop); }
+.pop-result.success { color: #116600; }
+
+.pop-button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink);
+  background: var(--drop);
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.pop-button:hover:not(:disabled) { transform: translate(-1px, -1px); }
+.pop-button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+.pop-button-small {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--ink);
+  font-size: 0.78rem;
+  box-shadow: none;
+}
+
+.pop-settings {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #ddd;
+  font-size: 0.8rem;
+}
+
+.pop-settings summary { cursor: pointer; font-weight: 600; }
+.pop-settings label { display: block; margin: 8px 0 4px; color: var(--muted); }
+.pop-settings input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--ink);
+  font-size: 0.75rem;
+}
+
+.pop-hint { margin: 10px 0 0; color: var(--muted); }

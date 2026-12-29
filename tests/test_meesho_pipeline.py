@@ -202,6 +202,98 @@ def test_reclip_price_change_shows_and_sync_pushes(app, client, auth):
         assert meesho.product_changes(row) == []
 
 
+def test_batch_clip_saves_many_and_reports_bad_rows(client, auth):
+    auth()
+    second = dict(
+        CLIP,
+        sku="2bbcd8",
+        title="SECOND MEESHO PRODUCT",
+        source_url="https://www.meesho.com/second-product/p/2bbcd8",
+    )
+    response = client.post(
+        "/admin/meesho/clip/batch",
+        json={"products": [CLIP, second, {"title": "Broken product"}]},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["ok"] is True
+    assert body["saved"] == 2
+    assert body["created"] == 2
+    assert body["updated"] == 0
+    assert len(body["failed"]) == 1
+    assert body["failed"][0]["title"] == "Broken product"
+
+    with client.application.app_context():
+        assert MeeshoProduct.query.count() == 2
+        assert MeeshoProduct.query.filter_by(meesho_sku="1nnri7").one().title == "MADHUBANI PRINT SAREE"
+
+
+def test_batch_clip_updates_known_sku_and_checks_input(client, auth):
+    auth()
+    with client.application.app_context():
+        meesho.save_clip(CLIP)
+
+    response = client.post(
+        "/admin/meesho/clip/batch",
+        json={"products": [dict(CLIP, price=450)]},
+    )
+    body = response.get_json()
+    assert response.status_code == 200
+    assert body["created"] == 0
+    assert body["updated"] == 1
+    with client.application.app_context():
+        assert MeeshoProduct.query.count() == 1
+        assert MeeshoProduct.query.filter_by(meesho_sku="1nnri7").one().meesho_price == 450
+
+    empty = client.post("/admin/meesho/clip/batch", json={"products": []})
+    assert empty.status_code == 400
+    assert empty.get_json()["ok"] is False
+
+    too_many = client.post(
+        "/admin/meesho/clip/batch",
+        json={"products": [CLIP] * (meesho.MAX_BATCH_CLIPS + 1)},
+    )
+    assert too_many.status_code == 400
+    assert "at most" in too_many.get_json()["error"]
+
+
+def test_batch_clip_requires_admin(client):
+    response = client.post("/admin/meesho/clip/batch", json={"products": [CLIP]})
+
+    assert response.status_code == 302
+    assert "/auth/login" in response.headers["Location"]
+
+
+def test_clip_page_supports_batch_preview(client, auth):
+    auth()
+    response = client.get("/admin/meesho/clip")
+
+    body = response.data
+    assert response.status_code == 200
+    assert b"data-batch-url" in body
+    assert b"batch-preview" in body
+    assert b"batch-save" in body
+    assert b"meesho_clip.js" in body
+
+
+def test_extension_files_are_present():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    folder = root / "extension" / "meesho-batch-clipper"
+    for name in ("manifest.json", "popup.html", "popup.js", "extractor.js", "README.md"):
+        assert (folder / name).is_file(), f"missing extension file: {name}"
+    for name in ("icon16.png", "icon48.png", "icon128.png"):
+        assert (folder / "icons" / name).is_file(), f"missing extension icon: {name}"
+
+    import json
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    assert manifest["action"]["default_popup"] == "popup.html"
+    assert "scripting" in manifest["permissions"]
+
+
 def test_out_of_stock_reclip_zeroes_linked_product(app):
     with app.app_context():
         row, _ = meesho.save_clip(CLIP)
