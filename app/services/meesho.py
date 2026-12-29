@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import quote, urlparse
 
 from flask import current_app
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
 from app.models import MeeshoProduct, Product, ProductImage
@@ -19,6 +20,7 @@ from app.services.stock import set_stock
 
 DEFAULT_MARKUP = 20.0
 MAX_IMAGES = 10
+MAX_BATCH_CLIPS = 200
 
 # Meesho words in a category or title -> one of our shop categories.
 _CATEGORY_WORDS = {
@@ -148,6 +150,42 @@ def save_clip(data):
     db.session.add(row)
     db.session.commit()
     return row, created
+
+
+def save_clips(items):
+    """Save a batch of clipped products. One bad row does not stop the rest."""
+    if not isinstance(items, list) or not items:
+        raise ValueError('Send a list of Meesho products.')
+    if len(items) > MAX_BATCH_CLIPS:
+        raise ValueError(f'Clip at most {MAX_BATCH_CLIPS} products at once.')
+
+    created_count = 0
+    updated_count = 0
+    failed = []
+
+    for item in items:
+        label = ''
+        if isinstance(item, dict):
+            label = _text(item.get('title') or item.get('sku') or '', 120)
+        try:
+            _, created = save_clip(item)
+        except ValueError as err:
+            failed.append({'title': label, 'error': str(err)})
+        except SQLAlchemyError:
+            db.session.rollback()
+            failed.append({'title': label, 'error': 'Could not save this product.'})
+        else:
+            if created:
+                created_count += 1
+            else:
+                updated_count += 1
+
+    return {
+        'saved': created_count + updated_count,
+        'created': created_count,
+        'updated': updated_count,
+        'failed': failed,
+    }
 
 
 def selling_price(meesho_price, markup_percentage):
