@@ -1,10 +1,11 @@
 name: DB backup
 
-# Nightly pg_dump of the Neon database. The dump is one compressed SQL file,
-# kept as a workflow artifact for 30 days.
-#
-# To restore: download the artifact, then run
-#   gunzip -c backup.sql.gz | psql "$DATABASE_URL"
+# Nightly encrypted pg_dump of the Neon database.
+# The plaintext dump never touches disk or a public artifact. It is piped
+# straight into gzip and GPG with the public key in scripts/backup-public-key.asc.
+# Only the encrypted file is pushed to the private backup repository:
+#   blu3-bird/shopping-on-tuesday-backups
+# Keep the matching private key offline. A restore needs it.
 
 on:
   schedule:
@@ -18,34 +19,108 @@ concurrency:
   group: db-backup
   cancel-in-progress: false
 
+env:
+  BACKUP_REPO: blu3-bird/shopping-on-tuesday-backups
+  BACKUP_DIR: shopping-on-tuesday
+
 jobs:
   dump:
-    name: dump database
+    name: encrypted backup
     runs-on: ubuntu-latest
 
     steps:
-      - name: Dump the database
+      - uses: actions/checkout@v4
+
+      - name: Check backup configuration
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
         run: |
+          set -euo pipefail
           if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is not set; no backup."
-            exit 0
+            echo "DATABASE_URL secret is not set; backup stopped."
+            exit 1
           fi
+          if [ -z "$BACKUP_DEPLOY_KEY" ]; then
+            echo "BACKUP_DEPLOY_KEY secret is not set; backup stopped."
+            exit 1
+          fi
+          if [ ! -s scripts/backup-public-key.asc ]; then
+            echo "Backup public key is missing; backup stopped."
+            exit 1
+          fi
+
+      - name: Dump and encrypt the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_GPG_HOME: ${{ runner.temp }}/backup-gnupg
+          BACKUP_OUTPUT_DIR: ${{ runner.temp }}/backup
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$BACKUP_GPG_HOME" "$BACKUP_OUTPUT_DIR"
+          export GNUPGHOME="$BACKUP_GPG_HOME"
+          gpg --batch --quiet --import scripts/backup-public-key.asc
+
+          fingerprint=$(gpg --with-colons --list-keys backups@shoppingontuesday.local \
+            | awk -F: '$1=="fpr"{print $10; exit}')
+          if [ -z "$fingerprint" ]; then
+            echo "Backup public key not found; backup stopped."
+            exit 1
+          fi
+
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          out="$BACKUP_OUTPUT_DIR/backup-$stamp.sql.gz.gpg"
+
           # SQLAlchemy URLs carry a driver suffix; pg_dump wants a plain URL.
           url=$(printf '%s' "$DATABASE_URL" | sed 's|postgresql+psycopg2://|postgresql://|')
-          # The newest pg_dump reads older servers too.
           docker run --rm -e PGURL="$url" postgres:18 \
-            bash -c 'set -euo pipefail; pg_dump --no-owner --no-privileges "$PGURL" | gzip' \
-            > backup.sql.gz
-          gzip -t backup.sql.gz
-          gunzip -c backup.sql.gz | head -5 | grep -q 'PostgreSQL database dump'
-          size=$(stat -c %s backup.sql.gz)
-          echo "Backup size: $size bytes"
+            bash -c 'set -euo pipefail; pg_dump --no-owner --no-privileges "$PGURL"' \
+            | gzip -9 \
+            | gpg --batch --yes --trust-model always --encrypt \
+                --recipient "$fingerprint" --output "$out"
 
-      - name: Keep the dump
-        uses: actions/upload-artifact@v4
-        with:
-          name: db-backup-${{ github.run_id }}
-          path: backup.sql.gz
-          retention-days: 30
+          gpg --batch --no-tty --list-only --list-packets "$out" > "$BACKUP_OUTPUT_DIR/backup-packets.txt"
+          if ! grep -q ':pubkey enc packet' "$BACKUP_OUTPUT_DIR/backup-packets.txt" || \
+             ! grep -q 'encrypted packet' "$BACKUP_OUTPUT_DIR/backup-packets.txt"; then
+            echo "Backup is not GPG encrypted; backup stopped."
+            exit 1
+          fi
+          rm -f "$BACKUP_OUTPUT_DIR/backup-packets.txt"
+          size=$(stat -c %s "$out")
+          if [ "$size" -lt 1000 ]; then
+            echo "Backup file is too small: $size bytes; backup stopped."
+            exit 1
+          fi
+          sha=$(sha256sum "$out" | awk '{print $1}')
+          echo "Backup ready: $stamp, $size bytes, sha256 $sha"
+          echo "BACKUP_FILE=$out" >> "$GITHUB_ENV"
+          echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
+
+      - name: Store the encrypted backup privately
+        env:
+          BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 -p ~/.ssh
+          printf '%s\n' "$BACKUP_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          ssh-keyscan -t ed25519 github.com > ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+
+          git clone -q "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backup-repo"
+          cd "$RUNNER_TEMP/backup-repo"
+          mkdir -p "$BACKUP_DIR"
+          cp "$BACKUP_FILE" "$BACKUP_DIR/"
+
+          # Keep the newest 31 encrypted daily backups.
+          ls -1 "$BACKUP_DIR"/backup-*.sql.gz.gpg | sort | head -n -31 | xargs -r rm --
+          git config user.name "Shopping on Tuesday Backup"
+          git config user.email "backups@shoppingontuesday.local"
+          git add "$BACKUP_DIR"
+          if git diff --cached --quiet; then
+            echo "Encrypted backup was already stored."
+          else
+            git commit -q -m "backup: encrypted database dump ${BACKUP_STAMP}"
+            git push -q origin HEAD
+          fi
+          echo "Encrypted backup stored in the private repository."
