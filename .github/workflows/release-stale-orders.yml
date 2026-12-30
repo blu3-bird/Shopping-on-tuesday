@@ -38,7 +38,8 @@ jobs:
         env:
           FLASK_APP: "app:create_app('production')"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY || 'release-stale-orders-task' }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY || 'release-stale-orders-task-not-for-web-sessions' }}
+          PUBLIC_BASE_URL: https://shopping-on-tuesday.onrender.com
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "DATABASE_URL secret is not set; nothing to release."
