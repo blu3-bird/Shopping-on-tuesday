@@ -14,7 +14,39 @@ import os
 from datetime import timedelta
 
 import redis
-from flask_session import Session
+from flask import render_template, request
+from flask_session.redis import RedisSessionInterface
+
+
+class SafeRedisSessionInterface(RedisSessionInterface):
+    """Return the 503 page when Redis fails while opening or saving a session."""
+
+    def open_session(self, app, req):
+        try:
+            return super().open_session(app, req)
+        except (redis.RedisError, OSError):
+            app.logger.error('Session store unavailable while opening the session')
+            req.environ['sot.session_store_down'] = True
+            return self.session_class(
+                sid=self._generate_sid(self.sid_length),
+                permanent=self.permanent,
+            )
+
+    def save_session(self, app, session, response):
+        try:
+            return super().save_session(app, session, response)
+        except (redis.RedisError, OSError):
+            app.logger.error('Session store unavailable while saving the session')
+            response.set_data(render_template('errors/503.html'))
+            response.status_code = 503
+            response.mimetype = 'text/html'
+            response.headers.pop('Set-Cookie', None)
+            response.vary.add('Cookie')
+
+
+def _stop_when_session_store_is_down():
+    if request.environ.get('sot.session_store_down'):
+        return render_template('errors/503.html'), 503
 
 
 def make_redis_client(url):
@@ -49,5 +81,11 @@ def init_session(app):
         # Upstash bills each command, so do not write on every request.
         SESSION_REFRESH_EACH_REQUEST=False,
     )
-    Session(app)
+    app.session_interface = SafeRedisSessionInterface(
+        app,
+        client=client,
+        key_prefix=app.config['SESSION_KEY_PREFIX'],
+        permanent=app.config['SESSION_PERMANENT'],
+    )
+    app.before_request(_stop_when_session_store_is_down)
     return client

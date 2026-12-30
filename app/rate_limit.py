@@ -27,16 +27,12 @@ _failures = {}
 def client_ip():
     """Return the visitor's address.
 
-    Render puts the real address in `X-Forwarded-For`; the first entry is the
-    visitor. Without the header (a local run), use the socket address.
+    Production runs behind ProxyFix, so Render's forwarded address is already
+    in `request.remote_addr`. Do not read the raw `X-Forwarded-For` header: a
+    visitor can send that header and try to bypass the limit.
     """
     from flask import request
 
-    forwarded = request.headers.get('X-Forwarded-For', '')
-    if forwarded:
-        first = forwarded.split(',')[0].strip()
-        if first:
-            return first
     return request.remote_addr or 'unknown'
 
 

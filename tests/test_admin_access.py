@@ -1,6 +1,7 @@
 """Tests that only Admin accounts can reach admin-only routes."""
 
-from app.models import Order, Product
+from app import db
+from app.models import Order, Product, User
 
 
 def _place_order(client):
@@ -83,6 +84,25 @@ def test_guest_is_sent_to_the_login_page(client):
 
     assert response.status_code == 302
     assert "/auth/login" in response.headers["Location"]
+
+
+def test_admin_without_the_code_cannot_see_orders(app, client):
+    _place_order(client)
+
+    with app.app_context():
+        admin = User.query.filter_by(username="admin").one()
+        admin.totp_enabled_at = None
+        db.session.commit()
+        order_id = Order.query.one().id
+
+    client.post("/auth/login", data={"username": "admin", "password": "adminpass"})
+
+    response = client.get(f"/order/{order_id}")
+    assert response.status_code == 404
+
+    response = client.get("/admin/orders")
+    assert response.status_code == 302
+    assert "/auth/totp/setup" in response.headers["Location"]
 
 
 def test_admin_can_open_the_admin_pages(app, client, auth):

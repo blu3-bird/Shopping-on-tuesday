@@ -25,7 +25,8 @@ load_dotenv()
 
 # This script reads and writes rows. It starts no web server, so the secret
 # key is not needed. Set a dummy one so the production config can load.
-os.environ.setdefault('SECRET_KEY', 'create-admin-script-only')
+os.environ['SECRET_KEY'] = 'create-admin-script-only-not-for-web-sessions'
+os.environ.setdefault('PUBLIC_BASE_URL', 'https://shopping-on-tuesday.onrender.com')
 
 # Run from the project root so `app` can be imported.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

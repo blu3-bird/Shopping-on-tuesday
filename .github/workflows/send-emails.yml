@@ -38,7 +38,8 @@ jobs:
         env:
           FLASK_APP: "app:create_app('production')"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY || 'send-emails-task' }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY || 'send-emails-task-not-used-for-web-sessions' }}
+          PUBLIC_BASE_URL: https://shopping-on-tuesday.onrender.com
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

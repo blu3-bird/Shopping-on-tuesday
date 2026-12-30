@@ -1,12 +1,14 @@
 name: Uptime ping
 
 # A free Render web service sleeps after about 15 minutes without a visit.
-# A request every 10 minutes keeps it awake, so the first visitor does not
-# wait about 50 seconds for a cold start.
+# Render gives the whole workspace 750 free instance hours a month, shared by
+# all free services. Pinging 24/7 uses about 744 hours and leaves no room for
+# the other services or deploys, so keep the shop awake only during shop hours:
+# 03:00-17:50 UTC, about 08:30-23:20 IST (about 460 hours a month).
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/10 3-17 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,16 +24,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Request the home page
+      - name: Check health and storefront
         env:
-          SITE_URL: https://shopping-on-tuesday.onrender.com/
+          SITE_URL: https://shopping-on-tuesday.onrender.com
         run: |
-          # One retry, because a cold start can be slow.
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$SITE_URL" || true)
-          if [ "$code" != "200" ]; then
-            echo "First request returned $code. Trying again."
-            sleep 20
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$SITE_URL" || true)
-          fi
-          echo "Home page returned $code."
-          test "$code" = "200"
+          set -euo pipefail
+          check() {
+            path="$1"
+            label="$2"
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 90 "${SITE_URL}${path}" || true)
+            if [ "$code" != "200" ]; then
+              echo "$label returned $code. Trying again."
+              sleep 20
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 90 "${SITE_URL}${path}" || true)
+            fi
+            echo "$label returned $code."
+            test "$code" = "200"
+          }
+          check "/healthz" "Health check"
+          check "/" "Home page"
