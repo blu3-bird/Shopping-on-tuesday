@@ -15,6 +15,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+os.environ['SECRET_KEY'] = 'seed-demo-only-not-for-web-sessions'
+os.environ.setdefault('PUBLIC_BASE_URL', 'https://shopping-on-tuesday.onrender.com')
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import create_app, db  # noqa: E402 - needs the env loaded first
