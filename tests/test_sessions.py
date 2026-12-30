@@ -44,6 +44,32 @@ def test_a_dead_session_store_shows_503_not_500(monkeypatch):
         monkeypatch.delenv("REDIS_URL", raising=False)
 
 
+def test_a_dead_session_store_on_a_page_shows_503(app, monkeypatch):
+    monkeypatch.setenv("REDIS_URL", DEAD_REDIS)
+    application = create_app("testing")
+    try:
+        application.config["WTF_CSRF_ENABLED"] = True
+        response = application.test_client().get("/")
+        assert response.status_code == 503
+        assert b"short pause" in response.data
+        assert "Traceback" not in response.get_data(as_text=True)
+    finally:
+        monkeypatch.delenv("REDIS_URL", raising=False)
+
+
+def test_a_dead_session_store_with_a_cookie_shows_503(app, monkeypatch):
+    monkeypatch.setenv("REDIS_URL", DEAD_REDIS)
+    application = create_app("testing")
+    try:
+        client = application.test_client()
+        client.set_cookie("session", "old-session-id")
+        response = client.get("/")
+        assert response.status_code == 503
+        assert b"short pause" in response.data
+    finally:
+        monkeypatch.delenv("REDIS_URL", raising=False)
+
+
 def test_healthz_reports_the_database(app):
     with app.app_context():
         db.session.add(
