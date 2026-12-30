@@ -260,6 +260,13 @@ All notable changes to the codebase are recorded here. Format: `YYYY-MM-DD — d
 - **Chrome extension:** new free Manifest V3 extension in `extension/meesho-batch-clipper`. It reads Meesho search/category pages (JSON-LD, `__NEXT_DATA__`, and visible product cards), dedupes by SKU, and opens the clip page with the batch.
 - **Docs and tests:** extension README, admin list hint, and batch/extension tests.
 
+## 2026-12-30 — Platform security and backup hardening
+- **Encrypted backups:** nightly `pg_dump` pipes through gzip and GPG; only encrypted files go to a private repository with 31-day retention, and the job stops on missing config or failed encryption. No artifact upload remains.
+- **Production config:** startup requires a strong `SECRET_KEY`, explicit `DATABASE_URL` and HTTPS `PUBLIC_BASE_URL`; secure cookies, trusted hosts, `ProxyFix` and HTTPS scheme.
+- **Sessions and logs:** Redis session open/save failures show the 503 page instead of a 500; login IP uses the proxy-fixed address; mail logs omit recipients, subjects and error text.
+- **Admin and uptime:** admin order access requires completed TOTP; uptime ping runs during shop hours (03:00–17:50 UTC) and checks `/healthz` and `/`.
+- **Tests:** platform security, session outage, cookie-mode and TOTP order guard checks.
+
 ## Planned (not yet done)
 - Phase 4b: Payments (Razorpay vs Stripe — awaiting choice)
 - Phase 5: Free deployment on Render
