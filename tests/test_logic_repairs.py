@@ -348,6 +348,7 @@ def test_order_email_uses_public_url_and_log_hides_details(app, client, caplog):
         with caplog.at_level("WARNING"):
             assert send_email("secret@example.com", "Subject line", "Body with 4 Clip Road") is False
     assert "secret@example.com" not in caplog.text
+    assert "Subject line" not in caplog.text
     assert "4 Clip Road" not in caplog.text
 
 
