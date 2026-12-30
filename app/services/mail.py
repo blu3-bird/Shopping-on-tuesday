@@ -29,10 +29,8 @@ def send_email(to, subject, body):
     """Send one plain-text email. Return False when it only went to the log."""
     host = os.environ.get('SMTP_HOST', '').strip()
     if not host:
-        # Do not write buyer details or message bodies to the log.
-        current_app.logger.warning(
-            'Email not sent (no SMTP_HOST). Subject: %s', subject
-        )
+        # Do not write buyer details, subject lines or message bodies to the log.
+        current_app.logger.warning('Email not sent: SMTP_HOST is not configured')
         return False
 
     try:
@@ -51,7 +49,7 @@ def send_email(to, subject, body):
             server.send_message(message)
         return True
     except Exception as exc:  # noqa: BLE001 - a mail error must not crash the page
-        current_app.logger.error('Email to %s failed: %s', to, exc)
+        current_app.logger.error('Email delivery failed: %s', type(exc).__name__)
         return False
 
 
