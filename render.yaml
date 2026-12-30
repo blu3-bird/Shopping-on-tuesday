@@ -21,5 +21,7 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
+      - key: PUBLIC_BASE_URL
+        value: https://shopping-on-tuesday.onrender.com
       - key: DATABASE_URL
         sync: false
