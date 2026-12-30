@@ -18,6 +18,9 @@ from flask_migrate import stamp
 
 load_dotenv()
 
+os.environ['SECRET_KEY'] = 'init-db-script-only-not-for-web-sessions'
+os.environ.setdefault('PUBLIC_BASE_URL', 'https://shopping-on-tuesday.onrender.com')
+
 # Run from the project root so `app` can be imported.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
