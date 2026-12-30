@@ -16,8 +16,22 @@ def create_app(config_name='default'):
 
     app = Flask(__name__)
     app.config.from_object(config[config_name])
-    app.config["INSTAGRAM_URL"] = "https://instagram.com/blu3_bird_"
 
+    if config_name == 'production':
+        from urllib.parse import urlparse
+
+        from config import validate_production_config
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        validate_production_config(app.config)
+        if not app.config.get('TRUSTED_HOSTS'):
+            app.config['TRUSTED_HOSTS'] = [
+                urlparse(app.config['PUBLIC_BASE_URL']).hostname
+            ]
+        # Render terminates HTTPS and forwards the visitor address and scheme.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=0)
+
+    app.config["INSTAGRAM_URL"] = "https://instagram.com/blu3_bird_"
    
     instance_path = os.path.join(app.root_path, '..', 'instance')
     if not os.path.exists(instance_path):
