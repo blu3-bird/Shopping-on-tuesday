@@ -42,8 +42,12 @@ def _get_customer_id():
 
 
 def _is_admin():
-    """True when the logged-in user is an Admin account."""
-    return current_user.is_authenticated and current_user.is_admin
+    """True when the logged-in admin has also finished two-step login."""
+    return (
+        current_user.is_authenticated
+        and current_user.is_admin
+        and current_user.totp_enabled_at is not None
+    )
 
 
 def _can_view_order(order):
